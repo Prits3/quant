@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "dataset": "clean_features.csv",
+  "outcome": "no_listed_issue",
+  "rows": 4,
+  "flagged_rows": 0,
+  "rows_without_detected_issues": 4,
+  "category_rows": {
+    "timing_violation": 0,
+    "unassessable": 0,
+    "other_review": 0
+  },
+  "checks": {},
+  "settings": {
+    "max_age_hours": 24.0,
+    "safety_seconds": 0.0
+  },
+  "limitations": [
+    "Checks supplied timestamps only; does not establish their authenticity.",
+    "Does not detect training leakage, survivorship bias or all forms of look-ahead.",
+    "Freshness is based on availability age, not observation age or forecast horizon.",
+    "No findings means no listed issue detected, not a certified backtest."
+  ],
+  "findings": []
+}

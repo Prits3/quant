@@ -1,0 +1,273 @@
+"""AsOf: audit feature availability, not strategy profitability. Python 3.10+."""
+import argparse
+import csv
+import io
+import json
+import math
+import re
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+VERSION = '0.2.0'
+REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
+MAX_ROWS = 100000
+MAX_CSV_BYTES = 10 * 1024 * 1024
+TIMESTAMP = re.compile(r'(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.(\d+))?)?)'
+                       r'([Zz]|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)', re.ASCII)
+# code: (category, plain-language label, review action)
+CHECKS = {
+    'FUTURE_DATA': ('timing_violation', 'Arrived after the decision',
+                    "Verify this version's publication and ingestion records; select the version available at the decision."),
+    'SAFETY_MARGIN': ('timing_violation', 'Inside the availability buffer',
+                      'Confirm real processing latency and whether this version could have been used in time.'),
+    'UNKNOWN_AVAILABILITY': ('unassessable', 'Availability unknown',
+                             "Locate this version's publication and ingestion records. Leave unknown if none exist."),
+    'INVALID_AVAILABLE_TIME': ('unassessable', 'Availability timestamp unreadable',
+                               'Correct the export to ISO 8601 with Z or an offset, using the source record.'),
+    'INVALID_DECISION_TIME': ('unassessable', 'Decision timestamp unreadable',
+                              'Correct the export to ISO 8601 with Z or an offset, using the decision log.'),
+    'INVALID_ROW': ('other_review', 'Malformed CSV row', 'Check quoting and delimiters in the export.'),
+    'MISSING_IDENTITY': ('other_review', 'Missing identity', 'Fill the identifier from the source system.'),
+    'STALE_DATA': ('other_review', 'Older than freshness threshold',
+                   'Check whether this feed is expected to be this old at decision time.'),
+    'DUPLICATE_SELECTION': ('other_review', 'Feature selected more than once',
+                            'Determine which version the model actually used; review both rows.'),
+    'INCONSISTENT_DECISION_TIME': ('other_review', 'Conflicting decision times',
+                                   'Confirm the real decision cutoff for this decision and asset.'),
+}
+CATEGORIES = ('timing_violation', 'unassessable', 'other_review')
+CSV_COLUMNS = ('dataset', 'source_row', 'decision_id', 'asset', 'feature', 'decision_time',
+               'available_time', 'difference_seconds', 'finding_code', 'category',
+               'explanation', 'review_action', 'max_age_hours', 'safety_seconds')
+
+
+class SettingError(ValueError):
+    """Invalid audit setting; field names the control that needs attention."""
+    def __init__(self, field, message):
+        super().__init__(message)
+        self.field = field
+
+
+def timestamp(value):
+    value = (value or '').strip()
+    match = TIMESTAMP.fullmatch(value)
+    if not match:
+        raise ValueError('Use ISO 8601 with Z or an explicit offset; naive timestamps are ambiguous.')
+    date, clock, fraction, zone = match.groups()
+    if fraction:
+        if fraction[6:].strip('0'):
+            raise ValueError('Precision finer than microseconds is not supported.')
+        clock = clock[:8] + '.' + fraction[:6].ljust(6, '0')
+    if zone in 'Zz':
+        zone = '+00:00'
+    else:
+        digits = zone[1:].replace(':', '').ljust(4, '0')
+        zone = f'{zone[0]}{digits[:2]}:{digits[2:]}'
+    try:
+        return datetime.fromisoformat(f'{date}T{clock}{zone}').astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValueError('Timestamp is outside the supported date range.') from exc
+
+
+def duration(seconds):
+    """Exact, readable duration, e.g. 7200 -> '2 hours'."""
+    micros = round(abs(seconds) * 1_000_000)
+    hours, micros = divmod(micros, 3_600_000_000)
+    minutes, micros = divmod(micros, 60_000_000)
+    value = micros / 1_000_000
+    value = int(value) if value.is_integer() else f'{value:.6f}'.rstrip('0')
+    parts = [(n, unit) for n, unit in ((hours, 'hour'), (minutes, 'minute'), (value, 'second')) if n]
+    return ' '.join(f'{n} {unit}{"" if n == 1 else "s"}' for n, unit in parts or [(0, 'second')])
+
+
+def number(value, field, name, allow_zero):
+    try:
+        if isinstance(value, bool):
+            raise ValueError
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise SettingError(field, f'{name} must be a number.') from None
+    if not math.isfinite(result) or result < 0 or (result == 0 and not allow_zero):
+        kind = 'nonnegative' if allow_zero else 'positive'
+        raise SettingError(field, f'{name} must be a {kind} finite number.')
+    return result
+
+
+def records(text):
+    """Yield (starting line number, values) for every non-blank CSV record.
+
+    Strict parsing: a stray quote must stop the audit, never silently absorb
+    the rows that follow it.
+    """
+    reader = csv.reader(io.StringIO(text, newline=''), strict=True)
+    start = 1
+    try:
+        for values in reader:
+            if values:
+                yield start, values
+            start = reader.line_num + 1
+    except csv.Error as exc:
+        raise ValueError(f'Cannot parse CSV record starting at line {start}: {exc}. '
+                         'Check for unbalanced quotes. No rows were audited.') from exc
+
+
+def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
+    """Audit selected feature rows, one row per decision/asset/feature.
+
+    available_time must mean earliest actual availability in YOUR system for
+    THIS version. Forecast target/event times may be in the future: allowed.
+    Missing provenance is unknown, never a pass. No automatic data repair.
+    """
+    max_age_hours = number(max_age_hours, 'age', 'Freshness threshold (maximum age)', False)
+    safety_seconds = number(safety_seconds, 'buffer', 'Availability buffer (safety margin)', True)
+    if len(text) > MAX_CSV_BYTES or len(text.encode('utf-8', 'replace')) > MAX_CSV_BYTES:
+        raise ValueError(f'CSV is larger than {MAX_CSV_BYTES // (1024 * 1024)} MB.')
+    rows = records(text.removeprefix('\ufeff'))
+    _, headers = next(rows, (0, []))
+    if len(set(headers)) != len(headers):
+        raise ValueError('Duplicate column names are ambiguous.')
+    missing = set(REQUIRED) - set(headers)
+    if missing:
+        raise ValueError('Missing columns: ' + ', '.join(sorted(missing)))
+    findings, counts, category_rows = [], Counter(), Counter()
+    seen, decision_times = {}, {}
+    total = 0
+    for rowno, values in rows:
+        total += 1
+        if total > MAX_ROWS:
+            raise ValueError(f'Limit is {MAX_ROWS:,} rows per audit.')
+        row = dict(zip(headers, values))
+        issues = []
+
+        def flag(code, detail):
+            category, label, action = CHECKS[code]
+            counts[code] += 1
+            issues.append({'code': code, 'category': category, 'label': label,
+                           'detail': detail, 'action': action})
+
+        if len(values) != len(headers):
+            flag('INVALID_ROW', f'Row has {len(values)} fields; the header has {len(headers)}.')
+        identity = tuple(row.get(k, '').strip() for k in ('decision_id', 'asset', 'feature'))
+        for key, value in zip(('decision_id', 'asset', 'feature'), identity):
+            if not value:
+                flag('MISSING_IDENTITY', f'{key} is empty.')
+        decision = available = None
+        try:
+            decision = timestamp(row.get('decision_time'))
+        except ValueError as exc:
+            flag('INVALID_DECISION_TIME', f'Decision time cannot be assessed. {exc}')
+        if not row.get('available_time', '').strip():
+            flag('UNKNOWN_AVAILABILITY', 'Cannot verify when this feature version became available.')
+        else:
+            try:
+                available = timestamp(row['available_time'])
+            except ValueError as exc:
+                flag('INVALID_AVAILABLE_TIME', f'Availability cannot be assessed. {exc}')
+        difference = None
+        if decision is not None and available is not None:
+            difference = (available - decision).total_seconds()
+            if difference > 0:
+                flag('FUTURE_DATA', f'Available {duration(difference)} after decision.')
+            elif -difference < safety_seconds:
+                when = f'{duration(difference)} before' if difference else 'at the same instant as the'
+                flag('SAFETY_MARGIN', f'Available {when} decision; the buffer requires '
+                                      f'at least {duration(safety_seconds)} before.')
+            if -difference > max_age_hours * 3600:
+                flag('STALE_DATA', f'Available {duration(difference)} before decision; '
+                                   f'the freshness threshold is {max_age_hours:g} hours.')
+        if all(identity):
+            if identity in seen:
+                flag('DUPLICATE_SELECTION', f'Same decision/asset/feature as CSV row {seen[identity]}.')
+            else:
+                seen[identity] = rowno
+        dk = identity[:2]
+        if all(dk) and decision is not None:
+            first_time, first_row = decision_times.setdefault(dk, (decision, rowno))
+            if first_time != decision:
+                flag('INCONSISTENT_DECISION_TIME',
+                     f'Decision time differs from CSV row {first_row} for the same decision and asset.')
+        if issues:
+            category_rows.update({i['category'] for i in issues})
+            findings.append({'row': rowno, **{k: row.get(k, '') for k in REQUIRED},
+                             'decision_time_utc': decision and decision.isoformat(),
+                             'available_time_utc': available and available.isoformat(),
+                             'difference_seconds': difference, 'issues': issues})
+    if not total:
+        raise ValueError('CSV has no data rows.')
+    if category_rows['timing_violation'] or category_rows['other_review']:
+        outcome = 'issues_detected'
+    elif category_rows['unassessable']:
+        outcome = 'insufficient_metadata'
+    else:
+        outcome = 'no_listed_issue'
+    return {'version': VERSION, 'dataset': dataset, 'outcome': outcome, 'rows': total,
+            'flagged_rows': len(findings),
+            'rows_without_detected_issues': total - len(findings),
+            'category_rows': {c: category_rows[c] for c in CATEGORIES},
+            'checks': dict(sorted(counts.items())),
+            'settings': {'max_age_hours': max_age_hours, 'safety_seconds': safety_seconds},
+            'limitations': ['Checks supplied timestamps only; does not establish their authenticity.',
+                            'Does not detect training leakage, survivorship bias or all forms of look-ahead.',
+                            'Freshness is based on availability age, not observation age or forecast horizon.',
+                            'No findings means no listed issue detected, not a certified backtest.'],
+            'findings': findings}
+
+
+def spreadsheet_safe(value):
+    """Stop spreadsheet software evaluating uploaded text as a formula."""
+    text = str(value)
+    if text.startswith(('\t', '\r', '\n')) or text.lstrip().startswith(tuple('=+-@＝＋－＠')):
+        return "'" + text
+    return text
+
+
+def findings_csv(report):
+    """All findings, one line per issue. Numbers we computed stay numeric."""
+    out = io.StringIO()
+    writer = csv.writer(out, quoting=csv.QUOTE_ALL)
+    writer.writerow(CSV_COLUMNS)
+    settings = report['settings']
+    for f in report['findings']:
+        difference = '' if f['difference_seconds'] is None else f['difference_seconds']
+        for issue in f['issues']:
+            writer.writerow([spreadsheet_safe(report['dataset']), f['row'],
+                             *(spreadsheet_safe(f[k]) for k in REQUIRED), difference,
+                             issue['code'], issue['category'], spreadsheet_safe(issue['detail']),
+                             issue['action'], settings['max_age_hours'], settings['safety_seconds']])
+    return out.getvalue()
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__,
+                                epilog='Exit status: 0 no listed issue, 1 findings, 2 invalid input or I/O error.')
+    p.add_argument('csv', type=Path)
+    p.add_argument('--max-age-hours', default=24, help='flag availability older than this (default: 24)')
+    p.add_argument('--safety-seconds', default=0, help='required lead before decision (default: 0)')
+    p.add_argument('--output', type=Path, help='write the JSON report here instead of stdout')
+    p.add_argument('--csv-output', type=Path, help='also write the findings as CSV')
+    args = p.parse_args(argv)
+    try:
+        for target in (args.output, args.csv_output):
+            if target and target.exists() and target.samefile(args.csv):
+                raise ValueError('An output path points at the input file; refusing to overwrite it.')
+        with args.csv.open('rb') as handle:
+            raw = handle.read(MAX_CSV_BYTES + 4)
+        if len(raw) > MAX_CSV_BYTES + 3:
+            raise ValueError(f'CSV is larger than {MAX_CSV_BYTES // (1024 * 1024)} MB.')
+        report = audit(raw.decode('utf-8-sig'), args.max_age_hours, args.safety_seconds, args.csv.name)
+        result = json.dumps(report, indent=2)
+        if args.csv_output:
+            args.csv_output.write_text(findings_csv(report), encoding='utf-8', newline='')
+        if args.output:
+            args.output.write_text(result + '\n', encoding='utf-8')
+        else:
+            sys.stdout.write(result + '\n')
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))
+    return 1 if report['flagged_rows'] else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

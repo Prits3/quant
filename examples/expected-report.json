@@ -1,0 +1,111 @@
+{
+  "version": "0.2.0",
+  "dataset": "energy_features.csv",
+  "outcome": "issues_detected",
+  "rows": 8,
+  "flagged_rows": 4,
+  "rows_without_detected_issues": 4,
+  "category_rows": {
+    "timing_violation": 1,
+    "unassessable": 1,
+    "other_review": 2
+  },
+  "checks": {
+    "DUPLICATE_SELECTION": 1,
+    "FUTURE_DATA": 1,
+    "STALE_DATA": 1,
+    "UNKNOWN_AVAILABILITY": 1
+  },
+  "settings": {
+    "max_age_hours": 24.0,
+    "safety_seconds": 0.0
+  },
+  "limitations": [
+    "Checks supplied timestamps only; does not establish their authenticity.",
+    "Does not detect training leakage, survivorship bias or all forms of look-ahead.",
+    "Freshness is based on availability age, not observation age or forecast horizon.",
+    "No findings means no listed issue detected, not a certified backtest."
+  ],
+  "findings": [
+    {
+      "row": 3,
+      "decision_id": "d1",
+      "asset": "DE_POWER",
+      "feature": "revised_generation",
+      "decision_time": "2026-01-02T10:00:00Z",
+      "available_time": "2026-01-02T12:00:00Z",
+      "decision_time_utc": "2026-01-02T10:00:00+00:00",
+      "available_time_utc": "2026-01-02T12:00:00+00:00",
+      "difference_seconds": 7200.0,
+      "issues": [
+        {
+          "code": "FUTURE_DATA",
+          "category": "timing_violation",
+          "label": "Arrived after the decision",
+          "detail": "Available 2 hours after decision.",
+          "action": "Verify this version's publication and ingestion records; select the version available at the decision."
+        }
+      ]
+    },
+    {
+      "row": 5,
+      "decision_id": "d2",
+      "asset": "DE_POWER",
+      "feature": "wind_forecast",
+      "decision_time": "2026-01-02T11:00:00Z",
+      "available_time": "",
+      "decision_time_utc": "2026-01-02T11:00:00+00:00",
+      "available_time_utc": null,
+      "difference_seconds": null,
+      "issues": [
+        {
+          "code": "UNKNOWN_AVAILABILITY",
+          "category": "unassessable",
+          "label": "Availability unknown",
+          "detail": "Cannot verify when this feature version became available.",
+          "action": "Locate this version's publication and ingestion records. Leave unknown if none exist."
+        }
+      ]
+    },
+    {
+      "row": 6,
+      "decision_id": "d2",
+      "asset": "DE_POWER",
+      "feature": "load_forecast",
+      "decision_time": "2026-01-02T11:00:00Z",
+      "available_time": "2025-12-30T09:00:00Z",
+      "decision_time_utc": "2026-01-02T11:00:00+00:00",
+      "available_time_utc": "2025-12-30T09:00:00+00:00",
+      "difference_seconds": -266400.0,
+      "issues": [
+        {
+          "code": "STALE_DATA",
+          "category": "other_review",
+          "label": "Older than freshness threshold",
+          "detail": "Available 74 hours before decision; the freshness threshold is 24 hours.",
+          "action": "Check whether this feed is expected to be this old at decision time."
+        }
+      ]
+    },
+    {
+      "row": 8,
+      "decision_id": "d3",
+      "asset": "DE_POWER",
+      "feature": "solar_forecast",
+      "decision_time": "2026-01-02T12:00:00Z",
+      "available_time": "2026-01-02T11:30:00Z",
+      "decision_time_utc": "2026-01-02T12:00:00+00:00",
+      "available_time_utc": "2026-01-02T11:30:00+00:00",
+      "difference_seconds": -1800.0,
+      "issues": [
+        {
+          "code": "DUPLICATE_SELECTION",
+          "category": "other_review",
+          "label": "Feature selected more than once",
+          "detail": "Same decision/asset/feature as CSV row 7.",
+          "action": "Determine which version the model actually used; review both rows."
+        }
+      ]
+    }
+  ]
+}
