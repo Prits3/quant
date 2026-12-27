@@ -5,6 +5,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from audit import MAX_CSV_BYTES, SettingError, audit, findings_csv
+from swarm import BUDGET_USD, FixtureProvider, RunManager
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
@@ -45,6 +46,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local_request():
             return self.fail(403, 'Host or origin rejected')
+        if self.path == '/agents/config':
+            return self.respond(200, json.dumps(self.server.agents.config()))
+        if self.path.startswith('/agents/runs/'):
+            return self.agent_get()
         if self.path not in FILES:
             return self.fail(404, 'Not found')
         name, content_type = FILES[self.path]
@@ -73,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(size)
         if not self.local_request():
             return self.fail(403, 'Origin rejected')
+        if self.path.startswith('/agents/runs'):
+            return self.agent_post(body)
         if self.path not in ('/audit', '/export-csv'):
             return self.fail(404, 'Not found')
         try:
@@ -93,23 +100,78 @@ class Handler(BaseHTTPRequestHandler):
             print(f'Audit error: {type(exc).__name__}', file=sys.stderr)
             self.fail(500, 'The audit could not be completed.')
 
+    def agent_run(self):
+        parts = self.path.split('/')  # ['', 'agents', 'runs', id, action]
+        run = self.server.agents.runs.get(parts[3]) if len(parts) > 3 else None
+        return run, parts[4] if len(parts) > 4 else ''
+
+    def agent_get(self):
+        run, action = self.agent_run()
+        if run and action == '':
+            return self.respond(200, json.dumps(run.snapshot()))
+        if run and action == 'report.json':
+            return self.respond(200, json.dumps(run.export(), indent=2))
+        if run and action == 'report.md':
+            return self.respond(200, run.markdown(), 'text/markdown')
+        self.fail(404, 'Run not found. It may have been cleared when the app restarted.')
+
+    def agent_post(self, body):
+        # A JSON content type forces a preflight, so another website cannot start a paid run.
+        if not self.headers.get('Content-Type', '').startswith('application/json'):
+            return self.fail(415, 'Send JSON.')
+        try:
+            if self.path == '/agents/runs':
+                data = json.loads(body)
+                if not isinstance(data, dict) or not isinstance(data.get('csv'), str):
+                    raise ValueError('Expected JSON with a CSV string.')
+                if self.server.agents.config()['live'] and data.get('consent') is not True:
+                    raise ValueError('Consent to send excerpts to the model provider is required.')
+                run = self.server.agents.start(data['csv'], data.get('max_age_hours', 24),
+                                               data.get('safety_seconds', 0), str(data.get('dataset', ''))[:200])
+                return self.respond(200, json.dumps(run.snapshot()))
+            run, action = self.agent_run()
+            if run and action == 'cancel':
+                run.cancel()
+            elif run and action == 'retry':
+                self.server.agents.retry(run)
+            else:
+                return self.fail(404, 'Run not found.')
+            self.respond(200, json.dumps(run.snapshot()))
+        except (ValueError, TypeError, RecursionError) as exc:
+            self.fail(400, str(exc))
+        except Exception as exc:
+            print(f'Agent run error: {type(exc).__name__}', file=sys.stderr)
+            self.fail(500, 'The agent run could not be started.')
+
     def log_message(self, *_):
         pass  # Do not log uploaded feature values.
 
 
-def make_server(port=PORT):
-    return ThreadingHTTPServer(('127.0.0.1', port), Handler)
+def make_server(port=PORT, agents=None):
+    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    server.agents = agents or RunManager(unavailable='Agent review was not configured for this server.')
+    return server
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port', type=int, default=PORT)
+    p.add_argument('--agent-budget', type=float, default=BUDGET_USD, help='USD cap per agent run (default: 1.00)')
+    p.add_argument('--fixture-agents', action='store_true',
+                   help='SCRIPTED agents with no AI, for demonstrations and tests')
+    p.add_argument('--fixture-fail-once', choices=['inspector', 'availability', 'leakage'], help=argparse.SUPPRESS)
     args = p.parse_args()
+    if not 0 < args.agent_budget <= 20:
+        p.error('--agent-budget must be above 0 and at most 20.')
+    agents = (RunManager(FixtureProvider(delay=1.0, fail_once=filter(None, [args.fixture_fail_once])), budget=args.agent_budget) if args.fixture_agents
+              else RunManager.live(args.agent_budget))
     try:
-        server = make_server(args.port)
+        server = make_server(args.port, agents)
     except (OSError, OverflowError) as exc:
         p.error(f'Cannot listen on port {args.port}: {exc}. Try --port with another number.')
     print(f'AsOf running at http://127.0.0.1:{server.server_address[1]} | Ctrl+C to stop', flush=True)
+    state = agents.config()
+    print(f"Agent review: {state['provider'] + (' ' + state['model'] if state['model'] else '') if state['available'] else 'off. ' + state['reason']}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

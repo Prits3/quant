@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+- Optional agent review: three Claude specialists and an independent reviewer, coordinated and fact-checked by code.
+- Agent board, execution events, per-finding assessments, start/cancel/retry, cost cap, Markdown and JSON final report.
+- The audit itself is unchanged and still has no dependencies.
+
 ## 0.3.0 — 2026-12-27
 
 - Five-stage workflow view and activity list; the report lists which checks ran (`checks_run`).

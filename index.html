@@ -105,7 +105,23 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
 #stage-detail .row{margin-top:8px}
 #activity{list-style:none;margin:8px 0 0;padding:0;max-height:170px;overflow:auto;font-size:13px}
 #activity li{display:grid;grid-template-columns:80px 110px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
-@media(max-width:760px){.stages{grid-template-columns:1fr}#stage-detail ul{columns:1}#activity li{grid-template-columns:72px minmax(0,1fr)}#activity li span:last-child{grid-column:1/-1}.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.agent{border:1px solid var(--line);border-top:4px solid var(--role);border-radius:5px;padding:10px 12px;background:var(--bg);min-width:0}
+.agent.wide{grid-column:1/-1}
+.agent h3{font-size:14px;margin:0;color:var(--role)}
+.agent p{margin:4px 0;font-size:13px;overflow-wrap:anywhere}
+.agent.waiting,.agent.skipped{border-style:dashed;border-top-style:solid;opacity:.8}
+.badge{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 7px;font-size:12px;margin:4px 0}
+.badge.running{color:var(--teal)}.badge.completed{color:var(--text)}.badge.failed{color:var(--red)}.badge.cancelled{color:var(--amber)}.badge.waiting,.badge.skipped{color:var(--muted)}
+.claim{border-left:3px solid var(--role,#52678a);padding:4px 0 4px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}
+.claim b{display:block}
+#run-events{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto;font-size:13px}
+#run-events li{display:grid;grid-template-columns:80px 170px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+#run-events li.error{color:var(--red)}
+.consent{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:10px 0}
+.consent input{min-height:0;margin-top:3px}
+#final-table{min-width:720px}
+@media(max-width:760px){.board{grid-template-columns:1fr}#run-events li{grid-template-columns:72px minmax(0,1fr)}#run-events li span:last-child{grid-column:1/-1}.stages{grid-template-columns:1fr}#stage-detail ul{columns:1}#activity li{grid-template-columns:72px minmax(0,1fr)}#activity li span:last-child{grid-column:1/-1}.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
 </style>
 </head>
 <body>
@@ -143,9 +159,35 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
 
 <section class="panel" aria-labelledby="workflow-title">
   <h2 id="workflow-title">Audit workflow</h2>
-  <p class="note">Checks whether each selected feature was available by its decision time. The audit engine is deterministic Python rules; no AI is involved.</p>
+  <p class="note">Checks whether each selected feature was available by its decision time. <span id="ai-note">The audit engine is deterministic Python rules. AI is used only if you start the agent review.</span></p>
   <ol id="stages" class="stages"></ol>
   <div id="stage-detail"></div>
+</section>
+
+<section id="swarm" class="panel local-only" aria-labelledby="swarm-title">
+  <h2 id="swarm-title">Agent review <span class="tag">optional</span></h2>
+  <p class="note">Agents interpret what the audit engine found. They cannot change a finding, and agreement between them proves nothing.</p>
+  <p id="swarm-state" role="status"></p>
+  <label class="consent" id="consent-row" hidden><input id="consent" type="checkbox"><span id="consent-text"></span></label>
+  <div class="row">
+    <button id="swarm-start" class="primary" type="button" disabled>Start agent review</button>
+    <button id="swarm-cancel" type="button" disabled>Cancel</button>
+    <button id="swarm-retry" type="button" disabled>Retry failed agents</button>
+  </div>
+  <p id="swarm-error" class="error" role="alert"></p>
+  <div id="board" class="board"></div>
+  <details id="run-log" hidden open><summary>Execution events</summary><ol id="run-events"></ol></details>
+  <div id="final" hidden>
+    <h2 style="margin-top:16px">Final report</h2>
+    <p id="final-headline"></p>
+    <p id="final-note" class="note"></p>
+    <div class="scroll"><table id="final-table">
+      <thead><tr><th scope="col">CSV row</th><th scope="col">Engine result</th><th scope="col">Checks</th><th scope="col">Agent claims</th><th scope="col">Independent review</th><th scope="col">Next action</th></tr></thead>
+      <tbody id="final-rows"></tbody>
+    </table></div>
+    <div id="agent-only"></div>
+    <div class="row" style="margin-top:10px"><button id="export-md" type="button">Download final report (Markdown)</button><button id="export-run" type="button">Download final report (JSON)</button></div>
+  </div>
 </section>
 
 <section class="panel" aria-labelledby="dataset-title">
@@ -228,6 +270,7 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
     <p id="detail-verify"></p>
     <h3 class="explain">What remains unknown</h3>
     <p id="detail-unknown"></p>
+    <div id="assessments"></div>
     <h3 class="explain">Evidence</h3>
     <ol id="timeline" class="timeline" aria-label="Order of decision and availability, earliest first"></ol>
     <dl id="detail-list"></dl>
@@ -246,7 +289,7 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
 </details>
 </main>
 <p class="note demo-only" hidden>Static page with precomputed reports from the AsOf Python engine. Sample data is synthetic and says nothing about real trading performance.</p>
-<p class="note local-only">Runs on this computer. No external services, analytics or model calls. Sample data is synthetic and says nothing about real trading performance.</p>
+<p class="note local-only">Runs on this computer. The audit makes no external calls; the optional agent review sends excerpts to the model provider only when you start it. No analytics. Sample data is synthetic and says nothing about real trading performance.</p>
 </div>
 
 <script>
@@ -286,12 +329,14 @@ function syncButtons() {
   const outdated = !$('outdated').hidden;
   $('download-json').disabled = $('download-csv').disabled = !result || outdated;
   drawWorkflow();
+  drawSwarmControls();
 }
 function invalidate(reason) {
   version++;
   failure = null;
   inspected = null;
   exported.clear();
+  dropSwarm();
   $('status').textContent = '';
   $('parsed').textContent = '';
   if (result && reason) {
@@ -654,6 +699,7 @@ function drawTable() {
 function drawDetail() {
   $('detail').hidden = !selected;
   if (!selected) return;
+  drawAssessments();
   const {f, issue} = selected;
   const about = result.report.reference[issue.code];
   $('detail-sentence').textContent = issue.detail;
@@ -678,6 +724,188 @@ function drawDetail() {
   ].flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
 }
 $('search').oninput = drawTable;
+
+// ---- agent review ------------------------------------------------------
+const ROLE = {coordinator: '#9fb0c8', inspector: '#7fb2ff', availability: '#4fc3a8', leakage: '#c99bff', reviewer: '#eebc6b'};
+const STATUS = {waiting: '○ Waiting', running: '… Running', completed: '✓ Completed', failed: '✕ Failed', cancelled: '■ Cancelled', skipped: '– Skipped'};
+const ENGINE = {confirmed: ['Confirmed violation', 'timing_violation'], possible: ['Possible issue', 'other_review'], unknown: ['Unknown', 'unassessable']};
+const VERDICT = {supported: 'supported', disputed: 'DISPUTED', insufficient: 'insufficient evidence', not_reviewed: 'not reviewed'};
+const PLAN = [['coordinator', 'Coordinator', 'Assigns work, verifies citations, assembles the report. Code, no model.'],
+  ['inspector', 'Data inspector', 'Schema, missing fields and timestamp quality.'],
+  ['availability', 'Availability investigator', 'Was the information available at each decision time?'],
+  ['leakage', 'Leakage reviewer', 'Future information, revised data, suspicious joins.'],
+  ['reviewer', 'Independent reviewer', 'Challenges claims and checks their evidence. Waits for the three specialists.']];
+let agentConfig = null, swarm = null, swarmTimer = 0, swarmNote = '', drawn = '';
+const openAgents = new Set();
+
+const auditIsCurrent = () => !!(result && !result.stored && result.data === dataset && $('outdated').hidden);
+function dropSwarm() {
+  if (!swarm) return;
+  if (swarm.status === 'running') post(`/agents/runs/${swarm.id}/cancel`, '{}').catch(() => {});
+  swarm = null; clearTimeout(swarmTimer); drawn = '';
+  swarmNote = 'The previous agent review was cleared because the dataset, a setting or the audit changed.';
+  drawSwarm();
+}
+function drawSwarmControls() {
+  if (DEMO) return;
+  const ready = agentConfig?.available && auditIsCurrent() && (!agentConfig.live || $('consent').checked);
+  $('swarm-start').disabled = !ready || swarm?.status === 'running';
+  $('swarm-cancel').disabled = swarm?.status !== 'running';
+  $('swarm-retry').disabled = !swarm || swarm.status === 'running' || !Object.values(swarm.agents).some(a => ['failed', 'cancelled'].includes(a.status));
+  let text = swarmNote;
+  if (!agentConfig) text = 'Checking whether a model provider is configured…';
+  else if (!agentConfig.available) text = `Agent review is not available. ${agentConfig.reason}`;
+  else if (swarm) text = `${agentConfig.live ? 'Live model run' : 'SCRIPTED FIXTURE, no AI'} · ${{running: 'Running', completed: 'Completed', incomplete: 'Incomplete: an agent failed', cancelled: 'Cancelled'}[swarm.status]} · cost ${swarm.status === 'cancelled' ? 'at most ' : ''}$${swarm.spent_usd.toFixed(3)} of $${swarm.budget_usd.toFixed(2)} cap · ${plural(swarm.rows_shared, 'row')} ${agentConfig.live ? 'sent' : 'read'}`;
+  else if (!auditIsCurrent()) text = text || 'Run the audit first. Agents work from its results.';
+  else text = agentConfig.live ? 'Ready. Tick the box to allow excerpts to be sent, then start.' : 'SCRIPTED FIXTURE mode: canned agent text, no AI. Ready to start.';
+  if ($('swarm-state').textContent !== text) $('swarm-state').textContent = text;
+}
+function card(key, name, role) {
+  const a = swarm?.agents[key], status = a?.status || 'waiting';
+  const box = el('article', undefined, `agent ${status} ${key === 'coordinator' || key === 'reviewer' ? 'wide' : ''}`);
+  box.style.setProperty('--role', ROLE[key]); box.dataset.agent = key;
+  box.append(el('h3', name), el('p', role, 'note'), el('span', STATUS[status], `badge ${status}`));
+  if (!a) return box;
+  if (a.depends_on.length) box.append(el('p', `Depends on: ${a.depends_on.map(d => swarm.agents[d].name).join(', ')}`, 'note'));
+  if (key !== 'coordinator') box.append(el('p', `Task: ${a.task}`, 'note'));
+  const facts = [a.duration_ms !== null && `${(a.duration_ms / 1000).toFixed(1)} s`, a.usage && `${a.usage.tool_calls} tool call(s)`,
+    a.usage && swarm.live && `${a.usage.input_tokens + a.usage.output_tokens} tokens, $${a.usage.cost_usd.toFixed(3)}`].filter(Boolean);
+  if (facts.length) box.append(el('p', facts.join(' · '), 'mono'));
+  if (a.error) box.append(el('p', `Error: ${a.error}`, 'error'));
+  if (a.summary) box.append(el('p', key === 'coordinator' ? a.summary : `Agent summary: ${a.summary}`));
+  if (a.claims.length || a.assessments.length) {
+    const details = el('details');
+    details.open = openAgents.has(key);
+    details.ontoggle = () => details.open ? openAgents.add(key) : openAgents.delete(key);
+    details.append(el('summary', a.claims.length ? plural(a.claims.length, 'claim') : plural(a.assessments.length, 'assessment')));
+    for (const c of a.claims) details.append(claimNode(c));
+    for (const v of a.assessments) {
+      const item = el('div', undefined, 'claim');
+      item.append(el('b', `${v.claim_id}: ${VERDICT[v.verdict]}`), el('span', v.reason));
+      details.append(item);
+    }
+    box.append(details);
+  }
+  return box;
+}
+function claimNode(c, review) {
+  const item = el('div', undefined, 'claim');
+  item.style.setProperty('--role', ROLE[c.agent]);
+  item.append(el('b', `${c.id} · ${c.status} · row ${c.rows.join(', ')} · ${c.title}`), el('span', c.explanation),
+    el('div', `Evidence: ${c.evidence.map(e => `row ${e.row} ${e.field} = ${e.value || '(empty)'}`).join('; ')} · ${c.citations_verified ? 'citations match the file' : 'CITATIONS DO NOT MATCH'}`, 'mono'),
+    el('div', `Engine checks on these rows: ${c.engine_checks.join(', ') || 'none'}`, 'note'));
+  if (c.note) item.append(el('div', c.note, 'unassessable'));
+  if (review) item.append(el('div', `Independent reviewer: ${VERDICT[review.verdict]}. ${review.reason}`), el('div', `Agent's suggested action: ${c.next_action}`, 'note'));
+  return item;
+}
+function drawSwarm() {
+  if (DEMO) return;
+  const signature = JSON.stringify(swarm);
+  if (signature !== drawn || !$('board').children.length) {
+    drawn = signature;
+    $('board').replaceChildren(...PLAN.map(([key, name, role]) => card(key, name, role)));
+    $('run-log').hidden = !swarm;
+    $('run-events').replaceChildren(...(swarm?.events || []).map(e => {
+      const item = el('li', undefined, e.kind);
+      item.append(el('span', new Date(e.time).toLocaleTimeString('en-GB'), 'mono'), el('span', swarm.agents[e.agent].name), el('span', e.message));
+      return item;
+    }));
+    drawFinal();
+    if (selected) drawAssessments();
+  }
+  drawSwarmControls();
+}
+function drawFinal() {
+  const final = swarm?.final;
+  $('final').hidden = !final;
+  if (!final) return;
+  $('final-headline').textContent = final.headline;
+  $('final-note').textContent = `${final.coverage} ${final.note}`;
+  const claims = Object.fromEntries(final.claims.map(c => [c.id, c]));
+  $('final-rows').replaceChildren(...final.findings.slice(0, LIMIT).map(f => {
+    const tr = el('tr'), first = el('td'), button = el('button', `Row ${f.row}`);
+    button.type = 'button';
+    first.append(button);
+    const [label, cls] = ENGINE[f.engine_status];
+    const review = f.claim_ids.map(id => `${id}: ${VERDICT[claims[id].review.verdict]}`).join(', ');
+    tr.append(first, el('td', label, cls), el('td', f.codes.join(', ')), el('td', f.claim_ids.join(', ') || 'none'), el('td', review || 'none'), el('td', f.next_action));
+    tr.onclick = () => {
+      $('search').value = ''; $('type').value = '';
+      selected = flat.find(x => x.f.row === f.row) || null;
+      drawTable();
+      $('detail').scrollIntoView({block: 'start'});
+    };
+    return tr;
+  }));
+  const extra = final.agent_only_claim_ids.map(id => claimNode(claims[id], claims[id].review));
+  $('agent-only').replaceChildren(...(extra.length ? [el('h3', 'Raised by agents only: possible issues, not engine findings', 'explain'), ...extra] : []));
+}
+function drawAssessments() {
+  const nodes = [];
+  if (swarm?.final && selected) {
+    const related = swarm.final.claims.filter(c => c.rows.includes(selected.f.row));
+    nodes.push(el('h3', 'Agent assessments (AI interpretation, separate from the engine result)', 'explain'));
+    if (!swarm.live) nodes[0].textContent = 'Agent assessments (SCRIPTED FIXTURE, no AI)';
+    nodes.push(...(related.length ? related.map(c => claimNode(c, c.review)) : [el('p', 'No agent made a claim about this row.', 'note')]));
+  }
+  $('assessments').replaceChildren(...nodes);
+}
+async function pollSwarm() {
+  const id = swarm?.id;
+  if (!id) return;
+  try {
+    const response = await fetch(`/agents/runs/${id}`);
+    const next = await response.json();
+    if (swarm?.id !== id) return;
+    if (!response.ok) throw Error(next.error);
+    swarm = next; $('swarm-error').textContent = '';
+    drawSwarm();
+    if (swarm.status !== 'running') { log('Coordinator', 'Agent review finished', swarm.status); return; }
+  } catch (e) {
+    if (swarm?.id !== id) return;
+    $('swarm-error').textContent = 'Lost contact with the run. Check that app.py is still running.';
+  }
+  swarmTimer = setTimeout(pollSwarm, 600);
+}
+async function swarmAction(path, body, message) {
+  $('swarm-error').textContent = '';
+  const started = version;
+  try {
+    const response = await post(path, body);
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    if (started !== version) { post(`/agents/runs/${data.id}/cancel`, '{}'); return; }
+    swarm = data; swarmNote = '';
+    log('Coordinator', message, swarm.live ? 'Live model' : 'Scripted fixture');
+    drawSwarm(); clearTimeout(swarmTimer); pollSwarm();
+  } catch (e) { $('swarm-error').textContent = e.message || 'The request failed.'; }
+}
+$('swarm-start').onclick = () => {
+  $('swarm-start').disabled = true; openAgents.clear();
+  swarmAction('/agents/runs', JSON.stringify({...JSON.parse(result.request), consent: $('consent').checked}), 'Agent review started');
+};
+$('swarm-cancel').onclick = () => { $('swarm-cancel').disabled = true; swarmAction(`/agents/runs/${swarm.id}/cancel`, '{}', 'Cancel requested'); };
+$('swarm-retry').onclick = () => swarmAction(`/agents/runs/${swarm.id}/retry`, '{}', 'Retry started');
+$('consent').onchange = drawSwarmControls;
+async function saveRun(name, type) {
+  try {
+    const response = await fetch(`/agents/runs/${swarm.id}/${name}`);
+    if (!response.ok) throw Error();
+    save(`asof-agent-${name}`, type, await response.text());
+    log('Export', `Agent report download started`, name);
+  } catch { $('swarm-error').textContent = 'Could not export the report. Check that app.py is still running.'; }
+}
+$('export-md').onclick = () => saveRun('report.md', 'text/markdown');
+$('export-run').onclick = () => saveRun('report.json', 'application/json');
+async function loadAgentConfig() {
+  try { agentConfig = await (await fetch('/agents/config')).json(); }
+  catch { agentConfig = {available: false, reason: 'Could not reach the local server.'}; }
+  if (agentConfig.available && agentConfig.live) {
+    $('consent-row').hidden = false;
+    $('consent-text').textContent = `Send excerpts to ${agentConfig.provider} (${agentConfig.model}): check results, and up to ${agentConfig.max_rows_shared} rows of these columns only: ${agentConfig.columns.join(', ')}. Cost cap $${agentConfig.budget_usd.toFixed(2)} per run, billed to your account.`;
+  }
+  drawSwarm();
+}
 $('type').onchange = drawTable;
 
 function save(name, type, text) {
@@ -720,8 +948,9 @@ if (DEMO) {
   $('activity-title').textContent = 'Sample activity';
   $('demo').textContent = 'Flawed sample';
   $('clean').textContent = 'Clean sample';
+  $('ai-note').textContent = 'The audit engine is deterministic Python rules; no AI is involved in this sample demo.';
   showSample('energy_features.csv');
-}
+} else loadAgentConfig();
 syncButtons();
 </script>
 </body>

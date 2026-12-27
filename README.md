@@ -4,7 +4,7 @@ A local tool that checks whether research inputs were available when a model mad
 
 ![The sample demo: a late revision is flagged, a forecast about later is allowed](docs/desktop.png)
 
-For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. Python 3.10+ standard library and plain HTML/CSS/JavaScript: nothing to install, no external services, no AI.
+For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. The audit uses the Python 3.10+ standard library and plain HTML/CSS/JavaScript: nothing to install, no external services, no AI. An **optional** agent review adds Claude agents that examine the findings.
 
 ## Quick start
 
@@ -15,6 +15,38 @@ python3 app.py
 Open http://127.0.0.1:8765 (`--port` changes it). Your data stays on your computer.
 
 To look without installing anything, open [`site/index.html`](site/index.html) from a download of this repository. It is an **interactive sample demo** with precomputed results; it does not audit uploads.
+
+## Agent review (optional)
+
+![The agent board after a live run on synthetic data](docs/agents.png)
+
+One-time setup, then start the app from the virtual environment:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-agents.txt
+ant auth login     # or set ANTHROPIC_API_KEY
+.venv/bin/python app.py
+```
+
+`ant` is the [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). The startup line says whether agent review is on, and why if not. Run an audit, tick the consent box, then **Start agent review**.
+
+| Agent | Role |
+|---|---|
+| Coordinator | **Code, no model.** Assigns work, verifies citations, assembles the report |
+| Data inspector | Schema, missing fields, timestamp quality |
+| Availability investigator | Was each version available at the decision |
+| Leakage reviewer | Future information, revised data, suspicious joins |
+| Independent reviewer | Runs after the three; challenges each claim |
+
+**What keeps it honest**
+
+- Finding results come from the engine. An agent claim is *confirmed* only where the engine found a timing violation; otherwise it is lowered to *possible* or *unknown*.
+- Every cited cell is compared with the file by code. A mismatch marks the claim *unsupported*, whatever the reviewer says.
+- Agents have two read-only tools, can read at most 60 rows of seven allowed columns, and are told to treat cell text as data. On large files they see only part; the report states how much.
+
+**Cost and data.** Model `claude-opus-5-6`, billed to your account, capped at $1.00 per run (`--agent-budget`). The cap reserves the worst case before each request. A cancelled request is charged at its worst case. Excerpts go to Anthropic (this model requires 30-day data retention); do not use it on data you may not share. Calls opt into the provider's server-side model fallback for refusals.
+
+`--fixture-agents` runs **scripted stand-ins with no AI**, clearly labelled, for demonstrations without a credential. Runs are kept in memory and lost on restart. The static sample demo has no agents.
 
 ## The workflow on screen
 
@@ -47,9 +79,11 @@ flowchart LR
   Engine --> CLI[Command line<br>JSON / CSV]
   Engine --> Server[app.py<br>127.0.0.1 only] --> UI[index.html]
   Engine -->|tools/build_demo.py| Site[site/<br>precomputed sample demo]
+  Server -.optional.-> Swarm[swarm.py<br>coordinator + verifier]
+  Swarm --> Agents[3 specialists in parallel] --> Reviewer[independent reviewer]
 ```
 
-There is one implementation of the checks. The browser only displays results.
+There is one implementation of the checks. The browser only displays results; model credentials stay in the Python process.
 
 ## Data contract
 
@@ -120,7 +154,7 @@ python3 -m unittest discover -s tests
 cd tests/browser && npm ci && npx playwright install chromium && npm test
 ```
 
-Node and Playwright are needed only for browser tests; `BROWSER_CHANNEL=chrome` uses an installed Chrome. Results of the last run are in [VALIDATION.md](VALIDATION.md). After changing `index.html`, the engine or samples, run `python3 tools/build_demo.py`.
+Tests use scripted agents and never call a model. Node and Playwright are needed only for browser tests; `BROWSER_CHANNEL=chrome` uses an installed Chrome. Results of the last run are in [VALIDATION.md](VALIDATION.md). After changing `index.html`, the engine or samples, run `python3 tools/build_demo.py`.
 
 ## Publishing the sample demo
 

@@ -7,8 +7,8 @@ const {ROOT, read, checker, launch, download: save} = require('./helpers');
 
 const {check, finish} = checker();
 const shots = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'asof-shots-'));
-function startServer() {
-  const child = spawn(process.env.PYTHON || 'python3', ['-u', path.join(ROOT, 'app.py'), '--port', '0'],
+function startServer(...extra) {
+  const child = spawn(process.env.PYTHON || 'python3', ['-u', path.join(ROOT, 'app.py'), '--port', '0', ...extra],
     {env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}});
   return new Promise((resolve, reject) => {
     child.stdout.on('data', data => { const m = String(data).match(/http:\/\/127\.0\.0\.1:\d+/); if (m) resolve({child, base: m[0]}); });
@@ -16,7 +16,7 @@ function startServer() {
   });
 }
 (async () => {
-  const {child, base} = await startServer();
+  const {child, base} = await startServer('--fixture-agents', '--fixture-fail-once', 'leakage');  // scripted agents, no model calls
   process.on('exit', () => child.kill());
   const browser = await launch();
   console.log('Browser', browser.version());
@@ -34,7 +34,8 @@ function startServer() {
   check('walkthrough is visible first', await visible('.guide') && await page.locator('.case').count() === 2);
   const stages = async () => (await page.locator('.stage').evaluateAll(n => n.map(x => ['not_started','running','complete','review','failed','skipped'].find(c => x.classList.contains(c))))).join();
   check('workflow starts not started', await stages() === 'not_started,not_started,not_started,not_started,not_started' && (await text('#stage-detail')).includes('load a sample'));
-  check('AI involvement stated', (await text('main')).includes('no AI is involved'));
+  check('AI involvement stated', (await text('main')).includes('AI is used only if you start the agent review'));
+  check('agent review waits for an audit', await page.isDisabled('#swarm-start') && (await text('#swarm-state')).includes('Run the audit first'));
   await page.click('#evidence-button'); await page.waitForSelector('#evidence tr');
   check('workflow after audit: findings need review', await stages() === 'complete,complete,complete,review,not_started', await stages());
   check('review stage is current with first evidence', (await text('[aria-current=step]')).includes('Review findings') && (await text('#stage-detail')).includes('Start here: CSV row 3'));
@@ -82,7 +83,29 @@ function startServer() {
   await page.locator('#evidence tr').nth(1).locator('button').focus(); await page.keyboard.press('Enter');
   check('keyboard selects finding', (await text('#detail-sentence')).startsWith('Cannot verify'));
 
+  // Agent review with scripted agents: run, failure, retry, assessments, export, cancel, outdated.
+  check('fixture is labelled', (await text('#swarm-state')).includes('SCRIPTED FIXTURE mode: canned agent text, no AI'));
+  await page.click('#swarm-start');
+  await page.waitForSelector('[data-agent=inspector].running');
+  check('specialists run together while reviewer waits', await page.locator('.agent.running').count() === 4 && await page.locator('[data-agent=reviewer].waiting').count() === 1 && !(await page.isDisabled('#swarm-cancel')));
+  await page.waitForSelector('#final:not([hidden])', {timeout: 30000});
+  check('failed agent is shown and run is incomplete', await page.locator('[data-agent=leakage].failed').count() === 1 && (await text('#swarm-state')).includes('Incomplete') && (await text('#final-headline')).includes('incomplete'));
+  await page.click('#swarm-retry');
+  await page.waitForFunction(() => document.querySelector('#swarm-state').textContent.includes('Completed'), null, {timeout: 30000});
+  check('retry completes every agent', await page.locator('.agent.completed').count() === 5);
+  check('final report lists engine results', (await page.locator('#final-rows tr').count()) === 4 && (await text('#final-rows')).includes('Confirmed violation'));
+  await page.locator('#final-rows button').first().click();
+  check('finding shows each reviewer assessment', (await text('#assessments')).includes('SCRIPTED FIXTURE') && (await text('#assessments')).includes('Independent reviewer: supported'));
+  check('markdown report export', (await download('#export-md')).body.includes('SCRIPTED FIXTURE - no AI was used'));
+  check('json report export', JSON.parse((await download('#export-run')).body).engine_report.rows === 8);
+  await page.click('#swarm-start');
+  await page.waitForSelector('[data-agent=inspector].running');
+  await page.click('#swarm-cancel');
+  await page.waitForFunction(() => document.querySelector('#swarm-state').textContent.includes('Cancelled'));
+  check('cancel stops the agents', await page.locator('.agent.cancelled').count() === 4 && !(await page.isDisabled('#swarm-retry')));
+
   await page.fill('#buffer', '5');
+  check('settings change clears the agent review', (await text('#swarm-state')).includes('cleared') && !(await visible('#final')) && await page.isDisabled('#swarm-start'));
   check('settings change marks outdated', await visible('#outdated') && await page.isDisabled('#download-json') && await page.isDisabled('#download-csv'));
   check('settings change resets dependent stages only', await stages() === 'complete,complete,not_started,not_started,not_started' && (await text('#stage-detail')).includes('outdated'), await stages());
   await run();
@@ -130,7 +153,7 @@ function startServer() {
   await up('many.csv', many); await run();
   check('display limit', await page.locator('#evidence tr').count() === 500 && (await text('#showing')).includes('Showing 500 of 700'));
   check('all findings exported', JSON.parse((await download('#download-json')).body).findings.length === 700 && (await download('#download-csv')).body.trim().split('\r\n').length === 701);
-  const sticky = await page.evaluate(() => { const w = document.querySelector('#table-wrap'); w.scrollTop = 2000; return Math.abs(document.querySelector('th').getBoundingClientRect().top - w.getBoundingClientRect().top); });
+  const sticky = await page.evaluate(() => { const w = document.querySelector('#table-wrap'); w.scrollTop = 2000; return Math.abs(document.querySelector('#table-wrap th').getBoundingClientRect().top - w.getBoundingClientRect().top); });
   check('sticky header', sticky < 3, sticky);
 
   await page.setViewportSize({width: 375, height: 780});

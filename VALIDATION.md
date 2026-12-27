@@ -1,29 +1,29 @@
-# Verification of 0.3.0
+# Verification of 0.4.0
 
 Run on 27 December 2026 on macOS. All audit data was synthetic.
 
-## Automated tests
+## Automated tests (no model calls)
 
-47 tests passed on Python 3.10, 3.11, 3.12, 3.13, 3.14 and 3.15. They cover delayed revisions, legitimate future forecast targets, missing provenance, timezones and DST, invalid CSV and HTTP input, export completeness, spreadsheet escaping, CLI exit codes, loopback binding, origin/host checks, the logging example, and that committed reports and `site/` match the current engine and page.
+68 tests passed. Agent cases: deliberate leakage, clean data, missing metadata, fabricated citations, overclaiming, disagreement, provider failure and retry, cancellation, a silent model, budget refusal, tool limits, parallel specialists, reviewer ordering, consent and origin checks.
 
-## Browser checks
+## Browser checks (scripted agents)
 
-Google Chrome 159, headless, Playwright, also repeated from a fresh clone.
+Google Chrome 159, headless. Local app: 63 passed, including the agent board, failure, retry, cancel, assessments and both exports. Static demo: 34 passed.
 
-- Local app (`tests/browser/local.js`): 52 passed. Workflow stage states for success, findings, unknown metadata, failed input and changed settings or data; activity entries; guided evidence, upload, settings and reruns, outdated-result state, downloads, search and filter, keyboard selection, invalid input, uploaded markup shown as text, 700-finding display limit, mobile width, console, no external requests.
-- Static demo (`tests/browser/static.js`): 34 passed, over HTTP under a subpath and from disk. No upload or run controls, downloads identical to engine output, only static GET requests.
+## Live agent runs (claude-opus-5-6)
 
-The only console errors in the local run are Chrome's "400 (Bad Request)" entries for deliberately invalid uploads.
+| Run | Result | Cost |
+|---|---|---|
+| 8-row sample, three times (script, browser, recording) | Completed in about 30 s; engine counts unchanged | $0.24-0.25 each |
+| 200 rows, 80 flagged | Completed; agents read 60 rows | $0.45 |
+| Cancel during a run | Stopped in 0.1 s | charged at most $0.53 |
 
-## Size check
-
-100,000 flagged rows: CLI 0.7 s, about 370 MB peak memory, 53 MB JSON; browser audit and first render about 1 s. One run on one machine, not a benchmark.
+In the two 8-row runs inspected, citations matched the file. These are a few runs on synthetic data: **they are not an evaluation of agent accuracy**, and the reviewer is the same model as the specialists.
 
 ## Not verified
 
-- **The CI and Pages workflows have never run.** The repository has not been pushed.
-- The static demo is not deployed.
-- Safari, Firefox, physical phones, screen readers, Windows and Linux.
-- Opening the CSV export in spreadsheet software.
-- Real data. No pipeline inspected recorded observed availability times for its inputs, so there is no adapter.
-- Usefulness to researchers, and demand.
+- A live provider failure or a live disagreement (both are covered only with stand-ins).
+- Whether agent claims help a researcher find real problems.
+- CI and Pages workflows have never run; nothing is pushed or deployed.
+- Safari, Firefox, phones, screen readers, Windows, Linux, spreadsheet software.
+- Real data. No pipeline inspected recorded observed availability times.

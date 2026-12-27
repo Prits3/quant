@@ -1,0 +1,2 @@
+# Only needed for the optional agent review. The audit itself has no dependencies.
+anthropic==2.25.0
