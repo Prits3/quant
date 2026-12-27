@@ -6,179 +6,347 @@
 <title>AsOf — Research Data Audit</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#0b1120;--panel:#111b2d;--line:#293852;--text:#e5edf7;--muted:#a6bad1;--teal:#4fc3a8;--red:#ff9c9c;--amber:#eebc6b;--blue:#a5bfe0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font:15px/1.5 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
+:root{--bg:#0b1120;--panel:#111b2d;--raised:#17233a;--line:#24324b;--edge:#3a4a66;--text:#e5edf7;--muted:#9db0c9;--teal:#4fc3a8;--red:#ff9c9c;--amber:#eebc6b;--blue:#a5bfe0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font:14px/1.45 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
-.app{max-width:1240px;margin:auto;padding:0 24px 40px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:16px}
-h1{font-size:17px;margin:0;font-weight:650}
-h1 span{color:var(--teal)}
-h2{font-size:15px;margin:0 0 10px}
-.tag{font-size:12px;border:1px solid #40516c;border-radius:4px;padding:1px 8px;color:var(--muted);white-space:nowrap}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;min-width:0}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid #40516c;border-radius:4px;padding:6px 10px;min-height:34px;max-width:100%}
-button{cursor:pointer;background:#1d2c45}
-button.primary{background:var(--teal);border-color:var(--teal);color:#04241e;font-weight:650;padding:6px 22px}
+body.demo .local-only,body:not(.demo) .demo-only{display:none!important}
+button,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--edge);border-radius:4px;padding:3px 10px;min-height:30px;max-width:100%}
+button{cursor:pointer;background:#1c2a43;white-space:nowrap}
+button:hover:not(:disabled){border-color:#5a6f93}
+button.primary{background:var(--teal);border-color:var(--teal);color:#04241e;font-weight:650}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--teal);text-decoration:underline}
 button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-label{font-weight:600;font-size:13px}
-.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
-.fields label{display:block;margin-bottom:4px}
-.fields input{width:120px;font-family:var(--mono)}
-.help{color:var(--muted);font-size:13px;margin:4px 0 0}
-.error{color:var(--red);font-size:13px;margin:4px 0 0}
+:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+h1,h2,h3,p{margin:0}
+h2{font-size:18px}
+h3{font-size:13px;color:var(--muted);font-weight:600;margin:14px 0 4px}
+p,dd,li,td{overflow-wrap:anywhere}
+a{color:var(--teal)}
+summary{cursor:pointer;font-weight:600}
+.mono{font-family:var(--mono);font-size:12px}
+.note{color:var(--muted);font-size:12.5px}
+.error{color:var(--red);font-size:13px}
 .error:empty{display:none}
 [aria-invalid=true]{border-color:var(--red)}
-.mono{font-family:var(--mono);font-size:13px}
-.note{color:var(--muted);font-size:13px}
-.outcome{border-left:4px solid var(--teal)}
-.outcome.issues_detected{border-left-color:var(--amber)}
-.outcome.violation{border-left-color:var(--red)}
-.outcome.insufficient_metadata{border-left-color:var(--blue)}
-.outcome h2{font-size:18px;margin-bottom:4px}
-.outcome p{margin:2px 0;overflow-wrap:anywhere}
-.stale-banner{border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:10px 14px;margin-bottom:14px}
+.tag{font-size:11.5px;border:1px solid var(--edge);border-radius:4px;padding:0 7px;color:var(--muted);white-space:nowrap}
+.timing_violation{color:var(--red)}.other_review{color:var(--amber)}.unassessable{color:var(--blue)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.spacer{flex:1}
+
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) auto}
+.topbar{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+.logo{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;width:160px;flex:none}
+.logo i{width:22px;height:22px;border-radius:5px;background:var(--teal);color:#04241e;display:grid;place-items:center;font-style:normal;font-size:13px}
+#top-dataset{font-family:var(--mono);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#run-status{font-size:12px;border:1px solid var(--edge);border-radius:10px;padding:1px 10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#run-status.violation{color:var(--red);border-color:var(--red)}
+#run-status.review{color:var(--amber);border-color:var(--amber)}
+#run-status.ok{color:var(--teal);border-color:var(--teal)}
+#run-status.unknown{color:var(--blue);border-color:var(--blue)}
+#nav-toggle{display:none}
+.body{display:flex;min-height:0;min-width:0}
+nav{width:176px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+nav button{background:none;border:0;text-align:left;padding:7px 10px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+nav button[aria-current=page]{background:var(--raised);color:var(--text);box-shadow:inset 3px 0 var(--teal)}
+#nav-badge{font-size:11px;color:var(--teal)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto;padding:0 16px 12px}
+
+.banner{margin:10px 0 0;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:4px;padding:4px 10px;font-size:12.5px}
+#alerts p{margin-top:10px;border:1px solid var(--red);border-radius:4px;padding:6px 10px}
+.upload{margin:auto;width:min(620px,100%);text-align:center;border:1px dashed var(--edge);border-radius:8px;padding:36px 28px;background:var(--panel)}
+.upload h2{font-size:22px;margin-bottom:6px}
+.upload .actions{display:flex;gap:10px;justify-content:center;margin:20px 0 14px;flex-wrap:wrap}
+.upload .actions button{padding:6px 20px;min-height:36px}
+.upload details{text-align:left;margin-top:16px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.upload details p{margin-top:6px}
+
+#toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px;border-bottom:1px solid var(--line);padding:8px 0;flex:none}
+#filename{font-weight:650;min-width:0;overflow-wrap:anywhere}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--raised);border:1px solid var(--edge);border-radius:6px;padding:12px;box-shadow:0 10px 30px #0008}
+#settings{width:320px}
+#settings label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
+#settings input{width:120px;font-family:var(--mono)}
+#settings div+div{margin-top:12px}
+#export-menu{min-width:230px;padding:6px;display:flex;flex-direction:column}
+#export-menu button{background:none;border:0;text-align:left}
+#export-menu button:hover:not(:disabled){background:#243657}
+
+#stages{display:flex;gap:4px;list-style:none;margin:0;padding:8px 0;flex:none;overflow-x:auto}
+#stages li{display:flex;align-items:center;gap:4px}
+#stages li+li::before{content:'›';color:var(--edge)}
+.stage{display:flex;gap:7px;align-items:center;background:none;border-color:transparent;min-height:28px;padding:2px 8px}
+.stage b{font-weight:600}
+.stage span{font-size:12px;color:var(--muted)}
+.stage.not_started,.stage.skipped{opacity:.65}
+.stage.complete span{color:var(--teal)}
+.stage.running span{color:var(--teal)}
+.stage.review span{color:var(--amber)}
+.stage.failed span,.stage.violation span{color:var(--red)}
+.stage.unknown span{color:var(--blue)}
+.stage.current{border-color:var(--edge);background:var(--panel)}
+.stage[aria-expanded=true]{border-color:var(--teal)}
+#stage-detail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;font-size:13px;flex:none}
+#stage-detail ul{margin:4px 0;padding-left:18px;columns:2}
+#stage-detail button{margin-top:8px}
+
+.stale-banner{border:1px solid var(--amber);color:var(--amber);border-radius:4px;padding:5px 10px;margin-bottom:8px;flex:none;font-size:13px}
+#results{display:flex;flex-direction:column;flex:1;min-height:0}
 .outdated .dim{opacity:.45}
-.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 6px}
-.metric{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
-.metric b{display:block;font:650 24px var(--mono)}
-.metric span{font-size:12px;color:var(--muted)}
-.filters{margin-bottom:10px}
-.filters input{flex:1;min-width:200px}
-.type-filter{flex-wrap:nowrap;max-width:100%;min-width:0}
-.type-filter select{min-width:0}
-.scroll{overflow:auto;max-height:390px;border:1px solid var(--line);border-radius:4px}
-table{width:100%;min-width:980px;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:#17233a;color:var(--muted);font-weight:600;z-index:1}
-td{overflow-wrap:anywhere}
-td:nth-child(1){min-width:180px}
-td:nth-child(2){min-width:110px}
-td:nth-child(3){min-width:180px}
+.summary{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:6px;background:var(--panel);padding:8px 14px;flex:none}
+.summary.issues_detected{border-left-color:var(--amber)}
+.summary.violation{border-left-color:var(--red)}
+.summary.insufficient_metadata{border-left-color:var(--blue)}
+.summary .head{flex:1 1 260px;min-width:0}
+.summary h2{font-size:18px}
+#run-meta{color:var(--muted);font-size:11.5px}
+#metrics{display:flex;gap:4px 18px;flex-wrap:wrap}
+.metric b{font:650 19px var(--mono);display:block;line-height:1.2}
+.metric span{font-size:11.5px;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px;flex:none}
+#search{width:280px}
+#type{max-width:220px}
+#showing{margin-left:auto}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px}
+#table-wrap{flex:0 1 auto;min-height:200px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;background:var(--raised);color:var(--muted);font-weight:600;z-index:1;white-space:nowrap}
+#table-wrap table{min-width:780px}
+#table-wrap td{overflow-wrap:break-word;padding-left:6px;padding-right:6px}
+#table-wrap th{padding-left:6px;padding-right:6px}
 td.time,td.num{white-space:nowrap;font-family:var(--mono);font-size:12px}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:#16223a}
 tbody tr.selected{background:#1d2d49;box-shadow:inset 3px 0 var(--teal)}
-td button{padding:2px 8px;min-height:26px;text-align:left;font-size:12px;font-weight:600;background:transparent}
-.timing_violation{color:var(--red)}
-.other_review{color:var(--amber)}
-.unassessable{color:var(--blue)}
-.sentence{font-size:17px;margin:4px 0 14px;overflow-wrap:anywhere}
-dl{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 12px;margin:0 0 12px}
+td button{background:none;border:0;padding:0;min-height:0;text-align:left;white-space:normal;line-height:1.3}
+td button small{display:block;font-size:11px;font-weight:600}
+td button span{color:var(--text)}
+#empty{padding:8px 0}
+
+#drawer{width:400px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:0 16px 20px;min-width:0}
+.drawer-head{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 8px;border-bottom:1px solid var(--line);z-index:2}
+.drawer-head h2{font-size:15px}
+.sentence{font-size:15px;font-weight:600;margin-top:12px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 10px;margin:4px 0 0;font-size:13px}
 dt{color:var(--muted)}
-dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
-.timeline{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 12px}
-.timeline li{border-top:3px solid #52678a;padding-top:6px;flex:1;min-width:210px}
-.timeline b{display:block;font-size:12px}
-details summary{cursor:pointer;font-weight:600}
-.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-.case{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:4px;padding:12px;min-width:0}
-.case.allowed{border-left-color:var(--teal)}
-.case h3{margin:0 0 8px;font-size:14px}
-.case ol{list-style:none;margin:0 0 8px;padding:0}
-.case li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;border-left:2px solid #52678a;padding:3px 0 3px 10px}
-.case li.decision{border-left-color:var(--text);font-weight:650}
-.case p{margin:0;font-size:13px;color:var(--muted)}
-.lede{margin:0;font-size:16px}
-.banner{border:1px solid var(--teal);border-radius:6px;padding:10px 14px;margin-bottom:14px}
-.banner code,pre{font-family:var(--mono);font-size:13px}
-pre{white-space:pre-wrap;background:var(--bg);padding:8px 10px;border-radius:4px;margin:8px 0}
-a{color:var(--teal)}
-h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
-.explain+p{margin:0;overflow-wrap:anywhere}
-.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:10px 0 12px;padding:0}
-.stage{width:100%;height:100%;text-align:left;background:var(--bg);border-top:3px solid #52678a;padding:8px 10px}
-.stage b{display:block;font-size:13px}
-.stage span{font-size:12px;color:var(--muted)}
-.stage.not_started,.stage.skipped{opacity:.65;border-top-style:dashed}
-.stage.complete span{color:var(--text)}
-.stage.review{border-top-color:var(--amber)}.stage.review span{color:var(--amber)}
-.stage.failed,.stage.violation{border-top-color:var(--red)}.stage.failed span,.stage.violation span{color:var(--red)}
-.stage.unknown{border-top-color:var(--blue)}.stage.unknown span{color:var(--blue)}
-.stage.current{opacity:1;background:#14302f;border-color:var(--teal);border-top-color:var(--teal)}
-.stage[aria-pressed=true]{box-shadow:inset 0 -3px var(--teal)}
-#stage-detail{border-top:1px solid var(--line);padding-top:10px}
-#stage-detail p{margin:2px 0;overflow-wrap:anywhere}
-#stage-detail ul{margin:6px 0;padding-left:18px;columns:2;font-size:13px}
-#stage-detail .row{margin-top:8px}
-#activity{list-style:none;margin:8px 0 0;padding:0;max-height:170px;overflow:auto;font-size:13px}
-#activity li{display:grid;grid-template-columns:80px 110px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
-.agent{border:1px solid var(--line);border-top:4px solid var(--role);border-radius:5px;padding:10px 12px;background:var(--bg);min-width:0}
-.agent.wide{grid-column:1/-1}
-.agent h3{font-size:14px;margin:0;color:var(--role)}
-.agent p{margin:4px 0;font-size:13px;overflow-wrap:anywhere}
-.agent.waiting,.agent.skipped{border-style:dashed;border-top-style:solid;opacity:.8}
-.badge{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 7px;font-size:12px;margin:4px 0}
-.badge.running{color:var(--teal)}.badge.completed{color:var(--text)}.badge.failed{color:var(--red)}.badge.cancelled{color:var(--amber)}.badge.waiting,.badge.skipped{color:var(--muted)}
-.claim{border-left:3px solid var(--role,#52678a);padding:4px 0 4px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}
+dd{margin:0;white-space:pre-wrap}
+dd.time{font-family:var(--mono);font-size:12px}
+.timeline{list-style:none;margin:10px 0 0;padding:0}
+.timeline li{border-left:2px solid var(--edge);padding:0 0 8px 12px;position:relative}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:'';position:absolute;left:-5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.timeline b{display:block;font-size:12px;color:var(--muted)}
+.claim{border-left:3px solid var(--role,var(--edge));padding:2px 0 2px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}
 .claim b{display:block}
-#run-events{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto;font-size:13px}
-#run-events li{display:grid;grid-template-columns:80px 170px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+
+.view{padding-top:12px}
+.view h2{margin-bottom:4px}
+.agent-bar{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+#current-action{font-size:16px;font-weight:650;flex:1 1 320px;min-width:0}
+#current-action small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.consent{display:flex;gap:6px;align-items:center;font-size:13px}
+.consent input{min-height:0}
+#disclosure{font-size:13px;margin:8px 0 0}
+#disclosure dl{grid-template-columns:110px minmax(0,1fr);max-width:760px}
+.map{display:flex;flex-direction:column;align-items:center;margin-top:12px}
+.level{display:grid;gap:12px;width:100%;max-width:960px;justify-content:center}
+.level.one{grid-template-columns:minmax(0,420px)}
+.level.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.link-line{width:1px;height:16px;background:var(--edge)}
+.link-line.fan{width:min(640px,68%);height:10px;background:none;border:1px solid var(--edge);border-bottom:0;margin-top:0}
+.link-line.fan.up{border:1px solid var(--edge);border-top:0}
+.node{display:block;width:100%;text-align:left;white-space:normal;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--edge);border-radius:6px;padding:8px 12px;min-height:74px}
+.node .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.node b{font-size:13.5px}
+.node .state{font-size:12px;color:var(--muted);white-space:nowrap}
+.node .action{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;overflow-wrap:anywhere}
+.node.running{border-left-color:var(--teal);background:#122b2c}.node.running .state{color:var(--teal)}
+.node.completed{border-left-color:var(--teal)}
+.node.failed{border-left-color:var(--red)}.node.failed .state{color:var(--red)}
+.node.cancelled{border-left-color:var(--amber)}.node.cancelled .state{color:var(--amber)}
+.node[aria-pressed=true]{border-color:var(--teal)}
+#run-log{margin-top:14px}
+#run-events,#activity{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px}
+#run-events li,#activity li{display:grid;grid-template-columns:76px 170px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
 #run-events li.error{color:var(--red)}
-.consent{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:10px 0}
-.consent input{min-height:0;margin-top:3px}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px 14px;margin-top:10px}
+#checks-table{max-width:640px}
 #final-table{min-width:720px}
-@media(max-width:760px){.board{grid-template-columns:1fr}#run-events li{grid-template-columns:72px minmax(0,1fr)}#run-events li span:last-child{grid-column:1/-1}.stages{grid-template-columns:1fr}#stage-detail ul{columns:1}#activity li{grid-template-columns:72px minmax(0,1fr)}#activity li span:last-child{grid-column:1/-1}.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
+
+#activity-drawer{border-top:1px solid var(--line);background:var(--panel)}
+#activity-drawer>summary{padding:6px 16px;font-size:12.5px;display:flex;gap:10px;min-width:0}
+#activity-drawer>summary span{font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#activity-drawer>div{padding:0 16px 8px;max-height:180px;overflow:auto}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;width:min(720px,94vw);max-height:86vh;padding:0 20px 20px}
+dialog::backdrop{background:#030812cc}
+dialog .drawer-head{padding-top:14px}
+dialog h3{font-size:14px;color:var(--text);margin-top:18px}
+dialog p{margin-top:4px}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.case{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:4px;padding:10px;min-width:0}
+.case.allowed{border-left-color:var(--teal)}
+.case ol{list-style:none;margin:6px 0;padding:0}
+.case li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px}
+.case li.decision{font-weight:650}
+pre{font-family:var(--mono);font-size:13px;background:var(--bg);padding:6px 10px;border-radius:4px}
+
+@media(max-width:1199px){#drawer{position:fixed;right:0;top:56px;bottom:0;width:min(420px,100%);z-index:30;box-shadow:-12px 0 30px #0009}}
+@media(max-width:860px){
+.app{height:auto;min-height:100dvh}
+#nav-toggle{display:block}
+.logo{width:auto}
+#top-dataset,#mode{display:none}
+.topbar{gap:8px;padding:0 10px}
+nav{display:none;position:fixed;left:0;top:56px;bottom:0;z-index:40;box-shadow:12px 0 30px #0009}
+nav.open{display:flex}
+main{overflow:visible;padding:0 10px 12px}
+#drawer{top:20%;left:0;width:100%;border-left:0;border-top:1px solid var(--edge);border-radius:12px 12px 0 0}
+#results{flex:none}
+#table-wrap{max-height:70vh}
+#search{width:100%}
+#showing{margin-left:0}
+.pop{position:fixed;left:10px;right:10px;top:auto;bottom:10px;width:auto}
+.level.three,.guide{grid-template-columns:1fr}
+.link-line.fan{display:none}
+#stage-detail ul{columns:1}
+#run-events li,#activity li{grid-template-columns:70px minmax(0,1fr)}
+#run-events li span:last-child,#activity li span:last-child{grid-column:1/-1}
+button,input,select{min-height:40px}
+td button,button.link{min-height:0}
+}
 </style>
 </head>
 <body>
 <div class="app">
-<header><h1><span>AsOf</span> / Research Data Audit</h1><span class="tag" id="mode">Local workspace</span></header>
+<header class="topbar">
+  <button id="nav-toggle" type="button" aria-label="Show navigation" aria-expanded="false">☰</button>
+  <h1 class="logo"><i aria-hidden="true">A</i>AsOf</h1>
+  <span id="top-dataset"></span>
+  <span id="run-status" role="status">No dataset</span>
+  <span class="spacer"></span>
+  <span id="mode" class="tag demo-only">Sample demo</span>
+  <button id="help-button" type="button" aria-haspopup="dialog">Help</button>
+</header>
+
+<div class="body">
+<nav id="nav" aria-label="Sections">
+  <button id="nav-workspace" type="button" aria-current="page">Workspace</button>
+  <button id="nav-agents" class="local-only" type="button">Agent review <span id="nav-badge"></span></button>
+  <button id="nav-reports" type="button">Reports</button>
+</nav>
 
 <main>
-<div class="banner demo-only" hidden><b>Interactive sample demo.</b> Precomputed results for two synthetic files. This page does not audit uploads. <a href="#run-locally">Run your own data locally</a>.</div>
+<p class="banner demo-only">Interactive sample demo: precomputed results for two synthetic files. It does not audit uploads; see Help to run your own data locally.</p>
+<div id="alerts"><p id="file-error" class="error" role="alert"></p><p id="general-error" class="error" role="alert"></p></div>
 
-<details id="walkthrough" class="panel" open>
-  <summary>Could your model actually know that?</summary>
-  <p class="lede">AsOf checks whether research inputs were available when a model made its decision.</p>
-  <div class="guide">
-    <article class="case">
-      <h3 class="timing_violation">Flagged: the figure arrived too late</h3>
-      <ol>
-        <li><span class="mono">09:00</span><span>Time the generation figure describes</span></li>
-        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
-        <li><span class="mono">12:00</span><span>Revised figure becomes available</span></li>
-      </ol>
-      <p>Using it in a backtest hands the 10:00 decision information from two hours later.</p>
-    </article>
-    <article class="case allowed">
-      <h3>Allowed: a forecast about later</h3>
-      <ol>
-        <li><span class="mono">09:00</span><span>Wind forecast is published and available</span></li>
-        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
-        <li><span class="mono">16:00</span><span>Time the forecast describes</span></li>
-      </ol>
-      <p>A future target time is not leakage by itself. What counts is when this version reached you.</p>
-    </article>
+<div id="toolbar" hidden>
+  <span id="filename"></span><span id="rowcount" class="note"></span><span id="synthetic" class="tag" hidden>Synthetic</span>
+  <span class="spacer"></span>
+  <button id="change" type="button">Change dataset</button>
+  <div class="menu local-only">
+    <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    <form id="settings" class="pop" novalidate hidden>
+      <div>
+        <label for="age">Freshness threshold (hours)</label>
+        <input id="age" type="text" inputmode="decimal" value="24" aria-describedby="age-help age-error">
+        <p id="age-help" class="note">Flags a version that was available longer than this before the decision.</p>
+        <p id="age-error" class="error" role="alert"></p>
+      </div>
+      <div>
+        <label for="buffer">Availability buffer (seconds)</label>
+        <input id="buffer" type="text" inputmode="decimal" value="0" aria-describedby="buffer-help buffer-error">
+        <p id="buffer-help" class="note">Required lead before the decision. At 0, the same instant is accepted.</p>
+        <p id="buffer-error" class="error" role="alert"></p>
+      </div>
+    </form>
   </div>
-  <p class="row"><button id="evidence-button" type="button">Show the flagged evidence</button><span class="note">Synthetic example, rows 3 and 2 of the sample file. Times are UTC, 2 January 2026.</span></p>
-</details>
+  <button id="run" class="primary local-only" type="submit" form="settings">Run audit</button>
+  <div class="menu">
+    <button id="export-button" type="button" aria-expanded="false" aria-controls="export-menu" disabled>Export ▾</button>
+    <div id="export-menu" class="pop" hidden>
+      <button id="download-csv" type="button">Findings (CSV)</button>
+      <button id="download-json" type="button">Full audit report (JSON)</button>
+      <button id="export-md" type="button" hidden>Agent review report (Markdown)</button>
+      <button id="export-run" type="button" hidden>Agent review report (JSON)</button>
+      <button id="download-input" class="demo-only" type="button">Sample input (CSV)</button>
+    </div>
+  </div>
+</div>
 
-<section class="panel" aria-labelledby="workflow-title">
-  <h2 id="workflow-title">Audit workflow</h2>
-  <p class="note">Checks whether each selected feature was available by its decision time. <span id="ai-note">The audit engine is deterministic Python rules. AI is used only if you start the agent review.</span></p>
-  <ol id="stages" class="stages"></ol>
-  <div id="stage-detail"></div>
+<section id="view-workspace" style="display:contents" aria-label="Workspace">
+  <div id="upload" class="upload">
+    <h2>Upload a feature log</h2>
+    <p>Check whether your model’s inputs arrived before its decisions.</p>
+    <div class="actions">
+      <button id="choose" class="primary local-only" type="button">Choose CSV</button>
+      <button id="demo" type="button">Explore sample</button>
+      <button id="clean-pick" class="demo-only" type="button">Clean sample</button>
+    </div>
+    <input id="file" class="sr" type="file" accept=".csv,text/csv" tabindex="-1" aria-label="CSV file">
+    <p class="note local-only">A CSV with one row per feature your model used. UTF-8, up to 10 MB. It is audited on this computer.</p>
+    <p><button id="upload-back" class="link" type="button" hidden>Back to the current dataset</button></p>
+    <details class="local-only">
+      <summary>File format help</summary>
+      <p>Required columns: <span class="mono">decision_id, asset, feature, decision_time, available_time</span>.</p>
+      <p>Timestamps need <span class="mono">Z</span> or an offset such as <span class="mono">+01:00</span>.</p>
+      <p><span class="mono">available_time</span> is when this exact version first reached your system, not the event or forecast target time. Leave it empty if unknown.</p>
+      <p><button id="template" class="link" type="button">Download template</button></p>
+    </details>
+  </div>
+
+  <div id="loaded" style="display:contents">
+    <ol id="stages" aria-label="Audit workflow"></ol>
+    <div id="stage-detail" hidden></div>
+    <p id="ready" class="note">Not audited yet. Press Run audit.</p>
+    <div id="results" hidden aria-label="Audit results">
+      <div id="outdated" class="stale-banner" role="status" hidden>Results are outdated because a setting changed. Run the audit again before exporting.</div>
+      <div id="outcome" class="summary dim">
+        <div class="head"><h2 id="outcome-title"></h2><p id="outcome-text"></p><p id="run-meta" class="mono"></p></div>
+        <div id="metrics" title="Counts are rows. Categories can overlap."></div>
+      </div>
+      <div id="filters" class="filters dim">
+        <input id="search" type="search" placeholder="Search asset, feature or decision ID" aria-label="Search asset, feature or decision ID">
+        <select id="type" aria-label="Finding type"></select>
+        <span id="showing" class="note" aria-live="polite"></span>
+      </div>
+      <div id="table-wrap" class="scroll dim" tabindex="0" role="region" aria-label="Findings table">
+        <table>
+          <thead><tr><th scope="col">Finding</th><th scope="col">Asset</th><th scope="col">Feature</th><th scope="col">Decision time</th><th scope="col">Available time</th><th scope="col">Difference</th><th scope="col">Row</th></tr></thead>
+          <tbody id="evidence"></tbody>
+        </table>
+      </div>
+      <p id="empty"></p>
+    </div>
+  </div>
 </section>
 
-<section id="swarm" class="panel local-only" aria-labelledby="swarm-title">
-  <h2 id="swarm-title">Agent review <span class="tag">optional</span></h2>
-  <p class="note">Agents interpret what the audit engine found. They cannot change a finding, and agreement between them proves nothing.</p>
-  <p id="swarm-state" role="status"></p>
-  <label class="consent" id="consent-row" hidden><input id="consent" type="checkbox"><span id="consent-text"></span></label>
-  <div class="row">
+<section id="swarm" class="view local-only" aria-label="Agent review" hidden>
+  <div class="agent-bar">
+    <div id="current-action" aria-live="polite"></div>
+    <label class="consent" id="consent-row" hidden><input id="consent" type="checkbox"><span id="consent-text"></span></label>
     <button id="swarm-start" class="primary" type="button" disabled>Start agent review</button>
     <button id="swarm-cancel" type="button" disabled>Cancel</button>
     <button id="swarm-retry" type="button" disabled>Retry failed agents</button>
   </div>
+  <p id="swarm-state" class="note" role="status"></p>
   <p id="swarm-error" class="error" role="alert"></p>
-  <div id="board" class="board"></div>
-  <details id="run-log" hidden open><summary>Execution events</summary><ol id="run-events"></ol></details>
-  <div id="final" hidden>
-    <h2 style="margin-top:16px">Final report</h2>
+  <details id="disclosure" hidden><summary>Provider, data sent and cost</summary><dl id="disclosure-list"></dl></details>
+  <div id="board" class="map"></div>
+  <details id="run-log" hidden><summary>Execution events</summary><ol id="run-events"></ol></details>
+</section>
+
+<section id="view-reports" class="view" aria-label="Reports" hidden>
+  <div id="report-empty" class="card">No report yet. Run an audit first.</div>
+  <div id="audit-report" class="card" hidden>
+    <h2>Audit report</h2>
+    <p id="report-meta" class="note"></p>
+    <table id="checks-table"><thead><tr><th scope="col">Check run</th><th scope="col">Findings</th></tr></thead><tbody id="checks-rows"></tbody></table>
+    <p class="note">Download from Export in the toolbar. A report covers what these checks can see; Help lists the limits.</p>
+  </div>
+  <div id="final" class="card" hidden>
+    <h2>Agent review report</h2>
     <p id="final-headline"></p>
     <p id="final-note" class="note"></p>
     <div class="scroll"><table id="final-table">
@@ -186,111 +354,74 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
       <tbody id="final-rows"></tbody>
     </table></div>
     <div id="agent-only"></div>
-    <div class="row" style="margin-top:10px"><button id="export-md" type="button">Download final report (Markdown)</button><button id="export-run" type="button">Download final report (JSON)</button></div>
   </div>
 </section>
+</main>
 
-<section class="panel" aria-labelledby="dataset-title">
-  <h2 id="dataset-title">Dataset and audit settings</h2>
-  <div class="row">
-    <label for="file" class="local-only">CSV file</label>
-    <input id="file" class="local-only" type="file" accept=".csv,text/csv" aria-describedby="file-help file-error">
-    <button id="demo" type="button">Load sample</button>
-    <button id="clean" type="button">Load clean sample</button>
-    <button id="template" type="button">Download template</button>
-    <button id="download-input" class="demo-only" type="button" hidden>Download sample input (CSV)</button>
-  </div>
-  <p class="row"><span>Selected: <span id="filename" class="mono">none</span></span><span id="synthetic" class="tag" hidden>Synthetic</span><span id="parsed" class="note"></span></p>
-  <p id="file-help" class="help">One row per selected feature. Required columns: <span class="mono">decision_id, asset, feature, decision_time, available_time</span>. Timestamps need <span class="mono">Z</span> or an offset such as <span class="mono">+01:00</span>. <span class="mono">available_time</span> is when this exact version first reached your system, not the event or forecast target time. Leave it empty if unknown.</p>
-  <p id="file-error" class="error" role="alert"></p>
-  <p class="demo-only mono" hidden>Precomputed with: freshness threshold 24 h · availability buffer 0 s</p>
-  <form id="settings" class="local-only" novalidate>
-    <div class="fields">
-      <div>
-        <label for="age">Freshness threshold (hours)</label>
-        <input id="age" type="text" inputmode="decimal" value="24" aria-describedby="age-help age-error">
-        <p id="age-help" class="help">Flag if a version was available more than this long before the decision. Measures age since availability, not age of the observation.</p>
-        <p id="age-error" class="error" role="alert"></p>
-      </div>
-      <div>
-        <label for="buffer">Availability buffer (seconds)</label>
-        <input id="buffer" type="text" inputmode="decimal" value="0" aria-describedby="buffer-help buffer-error">
-        <p id="buffer-help" class="help">Required lead before the decision. At 0, arriving at the same instant is accepted.</p>
-        <p id="buffer-error" class="error" role="alert"></p>
-      </div>
-    </div>
-    <div class="row"><button id="run" class="primary" type="submit">Run audit</button><span id="status" role="status" class="note"></span></div>
-  </form>
-  <p id="general-error" class="error" role="alert"></p>
-  <p class="help">Checks supplied availability metadata. Does not verify provenance or certify a backtest.</p>
-</section>
-
-<details class="panel" open>
-  <summary id="activity-title">Activity</summary>
-  <ol id="activity" role="log" aria-labelledby="activity-title"></ol>
-  <p class="note">Events from this page session, newest first. Feature values are not logged.</p>
-</details>
-
-<section id="results" hidden aria-label="Audit results">
-  <div id="outdated" class="stale-banner" role="status" hidden>Results are outdated: the dataset or a setting changed. Run the audit again before exporting.</div>
-  <div class="dim">
-    <div id="outcome" class="panel outcome"><h2 id="outcome-title"></h2><p id="outcome-text"></p><p id="run-meta" class="mono"></p></div>
-    <div id="metrics" class="metrics"></div>
-    <p class="note">Counts are rows. The three finding categories can overlap, because one row may have several findings.</p>
-  </div>
-  <section class="panel">
-    <div class="row filters">
-      <h2 style="flex:1;margin:0">Findings</h2>
-      <button id="download-json" type="button">Download full report (JSON)</button>
-      <button id="download-csv" type="button">Download all findings (CSV)</button>
-    </div>
-    <div class="dim">
-      <div id="filters" class="row filters">
-        <input id="search" type="search" placeholder="Search asset, feature or decision ID" aria-label="Search asset, feature or decision ID">
-        <span class="row type-filter"><label for="type">Type</label><select id="type"></select></span>
-      </div>
-      <p id="showing" class="note" aria-live="polite"></p>
-      <div id="table-wrap" class="scroll" tabindex="0" role="region" aria-label="Findings table">
-        <table>
-          <thead><tr><th scope="col">Type</th><th scope="col">Asset</th><th scope="col">Feature</th><th scope="col">Decision time</th><th scope="col">Available time</th><th scope="col">Time difference</th><th scope="col">CSV row</th></tr></thead>
-          <tbody id="evidence"></tbody>
-        </table>
-      </div>
-      <p id="empty"></p>
-    </div>
-  </section>
-  <section id="detail" class="panel dim" aria-labelledby="detail-title" hidden>
-    <h2 id="detail-title">Explain this finding</h2>
-    <p class="note">Fixed rule-based text for each finding type. Not AI-generated.</p>
-    <h3 class="explain">What happened</h3>
+<aside id="drawer" aria-label="Details" hidden>
+  <div class="drawer-head"><h2 id="drawer-title"></h2><button id="drawer-close" type="button" aria-label="Close details">✕</button></div>
+  <div id="detail" class="dim">
+    <p id="detail-kind"></p>
     <p id="detail-sentence" class="sentence"></p>
-    <h3 class="explain">Why it can distort a historical evaluation</h3>
+    <ol id="timeline" class="timeline" aria-label="Decision and availability, earliest first"></ol>
+    <h3>Source row</h3>
+    <dl id="detail-list"></dl>
+    <h3>Why it matters</h3>
     <p id="detail-why"></p>
-    <h3 class="explain">Source record to verify</h3>
+    <h3>Record to verify</h3>
     <p id="detail-verify"></p>
-    <h3 class="explain">What remains unknown</h3>
+    <h3>Still unknown</h3>
     <p id="detail-unknown"></p>
     <div id="assessments"></div>
-    <h3 class="explain">Evidence</h3>
-    <ol id="timeline" class="timeline" aria-label="Order of decision and availability, earliest first"></ol>
-    <dl id="detail-list"></dl>
-  </section>
-</section>
-
-<section id="run-locally" class="panel demo-only" hidden>
-  <h2>Run your own data locally</h2>
-  <p>Get the AsOf source or release ZIP, then from its folder (Python 3.10+, nothing to install):</p>
-  <pre>python3 app.py</pre>
-  <p>Open http://127.0.0.1:8765. Your files stay on your computer.</p>
-</section>
-
-<details class="panel"><summary>What this audit can and cannot establish</summary>
-  <p>It compares the timestamps you supply, row by row. It cannot show that they are true, find rows missing from your export, detect training leakage or survivorship bias, estimate profit, or certify a strategy. “No listed issue detected” means only that these checks found nothing. To use different freshness thresholds per feed, audit the feeds separately. Row numbers are the line in your CSV where the record starts (the header is line 1).</p>
-</details>
-</main>
-<p class="note demo-only" hidden>Static page with precomputed reports from the AsOf Python engine. Sample data is synthetic and says nothing about real trading performance.</p>
-<p class="note local-only">Runs on this computer. The audit makes no external calls; the optional agent review sends excerpts to the model provider only when you start it. No analytics. Sample data is synthetic and says nothing about real trading performance.</p>
+    <p class="note" style="margin-top:14px">Fixed rule-based text. Not AI-generated.</p>
+  </div>
+  <div id="agent-detail"></div>
+</aside>
 </div>
+
+<details id="activity-drawer">
+  <summary><b id="activity-title">Activity</b><span id="activity-last"></span></summary>
+  <div><ol id="activity" role="log" aria-labelledby="activity-title"></ol><p class="note">This page session, newest first. Feature values are not logged.</p></div>
+</details>
+</div>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="drawer-head"><h2 id="help-title">Help</h2><button id="help-close" type="button" aria-label="Close help">✕</button></div>
+  <h3>What AsOf checks</h3>
+  <p>Whether each feature your model used was available by its decision time. The audit engine is deterministic Python rules. AI is used only if you start the agent review.</p>
+  <h3>Example: rows 3 and 2 of the sample</h3>
+  <div class="guide">
+    <article class="case">
+      <b class="timing_violation">Flagged: arrived too late</b>
+      <ol>
+        <li><span class="mono">09:00</span><span>Time the generation figure describes</span></li>
+        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
+        <li><span class="mono">12:00</span><span>Revised figure becomes available</span></li>
+      </ol>
+      <p class="note">Using it in a backtest hands the 10:00 decision information from two hours later.</p>
+    </article>
+    <article class="case allowed">
+      <b>Allowed: a forecast about later</b>
+      <ol>
+        <li><span class="mono">09:00</span><span>Wind forecast is published and available</span></li>
+        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
+        <li><span class="mono">16:00</span><span>Time the forecast describes</span></li>
+      </ol>
+      <p class="note">A future target time is not leakage. What counts is when this version reached you.</p>
+    </article>
+  </div>
+  <p><button id="clean" class="link" type="button">Open the clean sample</button> (no findings)</p>
+  <h3>What the audit can and cannot establish</h3>
+  <p>It compares the timestamps you supply, row by row. It cannot show that they are true, find rows missing from your export, detect training leakage or survivorship bias, estimate profit, or certify a strategy. “No listed issue detected” means only that these checks found nothing. To use different freshness thresholds per feed, audit the feeds separately. Row numbers are the line in your CSV where the record starts (the header is line 1). Summary counts are rows, and categories can overlap.</p>
+  <h3 class="local-only">Agent review</h3>
+  <p class="local-only">Optional. Agents interpret what the engine found. They cannot change a finding, and agreement between them proves nothing. The coordinator is code, not a model.</p>
+  <h3 class="demo-only">Run your own data locally</h3>
+  <div class="demo-only"><p>Get the AsOf source or release ZIP, then from its folder (Python 3.10+, nothing to install):</p><pre>python3 app.py</pre><p>Open http://127.0.0.1:8765. Your files stay on your computer.</p></div>
+  <h3>Privacy</h3>
+  <p class="local-only">Runs on this computer. The audit makes no external calls; the agent review sends excerpts to the model provider only when you start it. No analytics.</p>
+  <p class="demo-only">Static page with precomputed reports from the AsOf Python engine. No analytics.</p>
+  <p class="note">Sample data is synthetic and says nothing about real trading performance.</p>
+</dialog>
 
 <script src="demo-data.js"></script>
 <script>
@@ -307,6 +438,8 @@ let failure = null;          // {stage, message} for the latest attempt
 let staleReason = '';        // why the displayed run no longer applies
 let runningVersion = -1, inspected = null;
 const exported = new Set();
+let view = 'workspace', picking = false, agentOpen = null;
+if (DEMO) document.body.classList.add('demo');
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -317,18 +450,19 @@ function el(tag, text, cls) {
 function showError(field, message) {
   const id = ['age', 'buffer', 'file'].includes(field) ? field : 'general';
   $(id + '-error').textContent = message;
-  if (id !== 'general') $(id).setAttribute('aria-invalid', 'true');
+  if (id === 'age' || id === 'buffer') { $(id).setAttribute('aria-invalid', 'true'); openMenu('settings'); }
 }
 function clearErrors(...ids) {
   for (const id of ids.length ? ids : ['age', 'buffer', 'file', 'general']) {
     $(id + '-error').textContent = '';
-    if (id !== 'general') $(id).removeAttribute('aria-invalid');
+    if (id === 'age' || id === 'buffer') $(id).removeAttribute('aria-invalid');
   }
 }
 function syncButtons() {
   $('run').disabled = running || loading;
   const outdated = !$('outdated').hidden;
-  $('download-json').disabled = $('download-csv').disabled = !result || outdated;
+  $('download-json').disabled = $('download-csv').disabled = $('export-button').disabled = !result || outdated;
+  drawShell();
   drawWorkflow();
   drawSwarmControls();
 }
@@ -338,37 +472,42 @@ function invalidate(reason) {
   inspected = null;
   exported.clear();
   dropSwarm();
-  $('status').textContent = '';
-  $('parsed').textContent = '';
   if (result && reason) {
     staleReason = reason;
     if ($('outdated').hidden) log('Workspace', 'Previous results marked outdated', reason);
     $('outdated').hidden = false;
     $('results').classList.add('outdated');
+    $('drawer').classList.add('outdated');
   }
   syncButtons();
 }
-function setDataset(next) {
-  dataset = next;
-  $('filename').textContent = next ? next.name : 'none';
-  $('synthetic').hidden = !next?.synthetic;
+function clearResults() {
+  result = null; flat = []; selected = null; staleReason = '';
+  $('results').hidden = $('outdated').hidden = true;
+  $('results').classList.remove('outdated');
 }
+// A new dataset replaces the old one only once it has been read successfully.
 async function load(source) {
   const seq = ++loadSeq;
   loading = true;
-  setDataset(null);
+  failure = null;
   clearErrors('file', 'general');
-  invalidate('The dataset changed.');
+  syncButtons();
   try {
     const next = await source();
-    if (seq !== loadSeq) return;
-    setDataset(next);
-    if (next) log('Workspace', next.synthetic ? 'Sample dataset selected' : 'User file selected', 'Ready to audit');
+    if (seq !== loadSeq || !next) return false;
+    dataset = next;
+    picking = false;
+    clearResults();
+    $('consent').checked = false;   // approval to send data is per dataset
+    invalidate('');
+    log('Workspace', next.synthetic ? 'Sample dataset selected' : 'User file selected', 'Ready to audit');
+    return true;
   } catch (e) {
-    if (seq !== loadSeq) return;
+    if (seq !== loadSeq) return false;
     showError('file', e.message);
-    failure = {stage: 'load', message: e.message};
     log('Workspace', 'Dataset not loaded', 'Failed');
+    return false;
   } finally {
     if (seq === loadSeq) { loading = false; syncButtons(); }
   }
@@ -379,33 +518,30 @@ async function fetchText(path) {
   if (!response.ok) throw Error('Could not load the file from the local server.');
   return response.text();
 }
-function sample(path, name) {
+// One action: load the sample with default settings and audit it. Never starts agents.
+async function sample(path, name) {
+  show('workspace');
   if (DEMO) return showSample(name);
-  $('file').value = '';
-  load(async () => ({name, csv: await fetchText(path), synthetic: true}));
+  $('age').value = '24'; $('buffer').value = '0';
+  if (await load(async () => ({name, csv: await fetchText(path), synthetic: true}))) await audit();
 }
 function showSample(name) {
   const stored = DEMO.samples[name];
-  setDataset({name, csv: stored.input, synthetic: true});
-  failure = null; inspected = null; exported.clear();
+  dataset = {name, csv: stored.input, synthetic: true};
+  picking = false; failure = null; inspected = null; exported.clear();
+  clearResults();
   result = {report: JSON.parse(stored.json), stored};
   log('Workspace', 'Sample activity: dataset selected', 'Synthetic');
   render(dataset);
   log('Demo', 'Sample activity: precomputed report shown', summary(result.report));
-  $('parsed').textContent = `${result.report.rows} rows`;
   syncButtons();
 }
 $('demo').onclick = () => sample('/demo', 'energy_features.csv');
-$('clean').onclick = () => sample('/clean', 'clean_features.csv');
-$('evidence-button').onclick = async () => {
-  if (DEMO) showSample('energy_features.csv');
-  else {
-    $('file').value = ''; $('age').value = '24'; $('buffer').value = '0';
-    await load(async () => ({name: 'energy_features.csv', csv: await fetchText('/demo'), synthetic: true}));
-    if (dataset) await audit();
-  }
-  if (result && !$('detail').hidden) $('detail').scrollIntoView({block: 'start'});
-};
+$('clean-pick').onclick = () => sample('/clean', 'clean_features.csv');
+$('clean').onclick = () => { $('help').close(); sample('/clean', 'clean_features.csv'); };
+$('choose').onclick = () => $('file').click();
+$('change').onclick = () => { picking = true; show('workspace'); };
+$('upload-back').onclick = () => { picking = false; clearErrors('file', 'general'); syncButtons(); };
 $('file').onchange = () => {
   const file = $('file').files[0];
   load(async () => {
@@ -414,7 +550,7 @@ $('file').onchange = () => {
     const bytes = await file.arrayBuffer();
     try { return {name: file.name, size: file.size, csv: new TextDecoder('utf-8', {fatal: true}).decode(bytes), synthetic: false}; }
     catch { throw Error('This file is not UTF-8 text. Export it as “CSV UTF-8” and choose it again.'); }
-  });
+  }).finally(() => { $('file').value = ''; });
 };
 for (const id of ['age', 'buffer']) $(id).oninput = () => { clearErrors(id, 'general'); invalidate('An audit setting changed.'); };
 
@@ -422,6 +558,7 @@ $('settings').onsubmit = event => { event.preventDefault(); audit(); };
 async function audit() {
   if (running || loading) return;
   clearErrors();
+  closeMenus();
   const age = $('age').value.trim(), buffer = $('buffer').value.trim();
   const reject = (field, stage, message) => {
     showError(field, message);
@@ -429,7 +566,7 @@ async function audit() {
     inspected = null;
     log('Workspace', 'Audit not started', 'Input needed');
     syncButtons();
-    $(field).focus();
+    if (field !== 'file') $(field).focus();
   };
   if (age === '' || !(Number(age) > 0 && Number.isFinite(Number(age)))) return reject('age', 'check', 'Enter a number of hours greater than 0.');
   if (buffer === '' || !(Number(buffer) >= 0 && Number.isFinite(Number(buffer)))) return reject('buffer', 'check', 'Enter 0 or a positive number of seconds.');
@@ -440,7 +577,6 @@ async function audit() {
   runningVersion = started;
   log('Audit engine', 'Audit started', 'Running');
   syncButtons();
-  $('status').textContent = 'Running audit…';
   try {
     const request = JSON.stringify({csv: used.csv, dataset: used.name, max_age_hours: Number(age), safety_seconds: Number(buffer)});
     let response, data;
@@ -450,10 +586,9 @@ async function audit() {
     } catch { throw Error('No response from AsOf. Check that app.py is still running, then run again.'); }
     if (started !== version) { log('Audit engine', 'Result discarded', 'Inputs changed while running'); return; }
     if (!response.ok) {
-      $('status').textContent = 'Audit not completed.';
       showError(data.field, data.error || 'Audit failed.');
       failure = {stage: data.field === 'file' ? 'validate' : 'check', message: data.error || 'Audit failed.'};
-      if (data.field === 'file') { result = null; $('results').hidden = true; $('outdated').hidden = true; }
+      if (data.field === 'file') clearResults();
       log('Audit engine', data.field === 'file' ? 'Input validation failed' : 'Audit failed', 'Failed');
       return;
     }
@@ -461,11 +596,8 @@ async function audit() {
     render(used);
     log('Audit engine', 'Required columns verified', `${data.rows.toLocaleString('en')} rows parsed`);
     log('Audit engine', 'Audit completed', summary(data));
-    $('parsed').textContent = `${data.rows.toLocaleString('en')} rows parsed`;
-    $('status').textContent = `Audit complete: ${plural(flat.length, 'finding')}.`;
   } catch (e) {
     if (started === version) {
-      $('status').textContent = 'Audit not completed.';
       showError('general', e.message);
       failure = {stage: 'check', message: e.message};
       log('Audit engine', 'No response', 'Failed');
@@ -485,31 +617,26 @@ function log(component, action, outcome) {
   time.dateTime = now.toISOString();
   item.append(time, el('span', component), el('span', `${action}: ${outcome}`));
   $('activity').prepend(item);
+  $('activity-last').textContent = `${time.textContent}  ${component}: ${action}`;
   while ($('activity').children.length > 50) $('activity').lastChild.remove();
 }
 
 const STAGES = [
-  ['load', 'Load dataset', 'Choose the log of feature versions your model used.'],
-  ['validate', 'Validate input', 'Confirm the file can be read and has the required columns and usable timestamps.'],
-  ['check', 'Check availability', 'Comparing each selected feature’s availability with its decision cutoff.'],
-  ['review', 'Review findings', 'Inspect the evidence behind each finding and verify it against source records.'],
-  ['export', 'Export evidence', 'Save the report for the run shown on this page.']];
-const STATE = {not_started: '○ Not started', running: '… Running', complete: '✓ Complete', review: '! Needs review', failed: '✕ Failed', skipped: '– Skipped'};
+  ['load', 'Load', 'The log of feature versions your model used.'],
+  ['validate', 'Validate', 'The file can be read and has the required columns and usable timestamps.'],
+  ['check', 'Audit', 'Each selected feature’s availability compared with its decision cutoff.'],
+  ['review', 'Review', 'Inspect the evidence behind each finding and verify it against source records.'],
+  ['export', 'Export', 'Save the report for the run shown on this page.']];
+const STATE = {not_started: '○ Not started', running: '… Running', complete: '✓ Done', review: '! To check', failed: '✕ Failed', skipped: '– Skipped'};
 
 function describeStages() {
   const s = Object.fromEntries(STAGES.map(([id]) => [id, {state: 'not_started', lines: [], actions: []}]));
-  const runAction = DEMO || !dataset ? [] : [['Run audit', audit]];
   const skipAfter = id => { for (const [next] of STAGES.slice(STAGES.findIndex(x => x[0] === id) + 1)) { s[next].state = 'skipped'; s[next].lines = ['Skipped because an earlier step failed.']; } };
 
   if (dataset) {
     const size = dataset.size ?? new Blob([dataset.csv]).size;
     s.load.state = 'complete';
     s.load.lines = [`File: ${dataset.name}`, `Size: ${size < 1024 ? size + ' bytes' : (size / 1024).toFixed(1) + ' KB'}`, dataset.synthetic ? 'Source: synthetic sample' : 'Source: provided by you'];
-  } else if (loading) {
-    s.load.state = 'running'; s.load.lines = ['Reading the file.'];
-  } else {
-    s.load.lines = ['No dataset yet. Next: load a sample or choose your CSV.'];
-    s.load.actions = DEMO ? [] : [['Load flawed sample', () => $('demo').click()], ['Choose a CSV file', () => $('file').click()]];
   }
 
   const r = result?.report, stale = !$('outdated').hidden;
@@ -519,14 +646,12 @@ function describeStages() {
     const why = staleReason && r ? `The previous run is outdated. ${staleReason}` : '';
     s.validate.lines = [why || 'Runs when you start the audit.'];
     s.check.lines = [why || 'Runs after the input is validated.'];
-    s.validate.actions = s.check.actions = runAction;
     s.review.lines = [why ? 'Run the audit again to review current findings.' : 'Nothing to review until the audit has run.'];
     s.export.lines = [why ? 'Exports of the outdated run are disabled.' : 'Available after an audit.'];
   }
   if (sameData) {   // validation depends on the file only, so it survives a settings change
     const bad = (r.checks.INVALID_AVAILABLE_TIME || 0) + (r.checks.INVALID_DECISION_TIME || 0), malformed = r.checks.INVALID_ROW || 0;
     s.validate.state = bad || malformed ? 'review' : 'complete';
-    s.validate.actions = [];
     s.validate.lines = [`${r.rows.toLocaleString('en')} rows parsed.`, 'Required columns are present.',
       `Timestamp format errors: ${bad}. Malformed rows: ${malformed}.` + (bad || malformed ? ' Fix these in the export, using source records.' : '')];
     if (DEMO) s.validate.lines.push('Precomputed by the audit engine when this demo was built.');
@@ -549,33 +674,33 @@ function describeStages() {
     s.export.state = exported.size ? 'complete' : 'not_started';
     s.export.lines = [`Formats: JSON report or CSV findings, including all ${plural(flat.length, 'finding')}.`,
       `Settings used: freshness ${r.settings.max_age_hours} h, buffer ${r.settings.safety_seconds} s.`,
-      exported.size ? `Download started: ${[...exported].join(', ')}.` : 'Next: download the evidence.'];
-    s.export.actions = [['Download JSON', () => $('download-json').click()], ['Download CSV', () => $('download-csv').click()]];
+      exported.size ? `Download started: ${[...exported].join(', ')}.` : 'Next: use Export in the toolbar.'];
   }
   if (running && runningVersion === version) {
-    for (const id of ['validate', 'check']) { s[id].state = 'running'; s[id].actions = []; s[id].lines = ['The engine validates and checks in one request.']; }
+    for (const id of ['validate', 'check']) { s[id].state = 'running'; s[id].lines = ['The engine validates and checks in one request.']; }
   }
   if (failure) {
     const stage = s[failure.stage];
     stage.state = 'failed';
     stage.checks = undefined;
-    stage.actions = failure.stage === 'check' ? runAction : [];
+    stage.actions = [];
     stage.lines = [failure.message, failure.stage === 'check' ? 'Next: fix the problem, then run the audit.' : 'Next: correct the file and choose it again. No rows were audited.'];
     skipAfter(failure.stage);
   }
   return s;
 }
 function showFirst() {
-  $('search').value = ''; $('type').value = ''; selected = flat[0];
-  drawTable();
-  $('detail').scrollIntoView({block: 'start'});
+  $('search').value = ''; $('type').value = '';
+  inspected = null;
+  drawWorkflow();
+  openFinding(flat[0]);
 }
 function drawWorkflow() {
   if (!$('stages').children.length) {
     for (const [id] of STAGES) {
       const li = el('li'), button = el('button', undefined, 'stage');
       button.type = 'button'; button.id = 'stage-' + id;
-      button.onclick = () => { inspected = id; drawWorkflow(); };
+      button.onclick = () => { inspected = inspected === id ? null : id; drawWorkflow(); };
       li.append(button); $('stages').append(li);
     }
   }
@@ -583,33 +708,130 @@ function drawWorkflow() {
   const now = STAGES.map(x => x[0]).find(id => ['running', 'failed'].includes(s[id].state))
     || (s.load.state !== 'complete' ? 'load' : s.check.state !== 'complete' ? (s.validate.state === 'not_started' ? 'validate' : 'check')
     : s.review.state === 'review' && !exported.size ? 'review' : 'export');
-  const open = inspected || now;
-  STAGES.forEach(([id, name], i) => {
+  STAGES.forEach(([id, name]) => {
     const button = $('stage-' + id), info = s[id];
     button.className = `stage ${info.state} ${info.tone || ''} ${id === now ? 'current' : ''}`;
-    button.replaceChildren(el('b', `${i + 1}. ${name}`), el('span', STATE[info.state] + (id === now ? ' · current' : '')));
-    button.setAttribute('aria-pressed', id === open);
+    let label = STATE[info.state];
+    if (id === 'review' && info.state === 'review') label = `! ${plural(flat.length, 'finding')}`;
+    if (id === 'review' && info.state === 'complete') label = '✓ Nothing flagged';
+    button.replaceChildren(el('b', name), el('span', label));
+    button.setAttribute('aria-expanded', id === inspected);
     if (id === now) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
   });
-  const [, name, purpose] = STAGES.find(x => x[0] === open), info = s[open];
-  const nodes = [el('p', `${name} — ${STATE[info.state].slice(2)}`), el('p', purpose, 'note'), ...info.lines.map(line => el('p', line))];
+  $('stage-detail').hidden = !inspected;
+  if (!inspected) return;
+  const [, name, purpose] = STAGES.find(x => x[0] === inspected), info = s[inspected];
+  const nodes = [el('p', `${name}: ${STATE[info.state].slice(2)}`), el('p', purpose, 'note'), ...info.lines.map(line => el('p', line))];
   nodes[0].style.fontWeight = 650;
   if (info.checks) {
     const list = el('ul');
     list.append(...info.checks.map(text => el('li', text)));
     nodes.push(el('p', 'Checks run, with findings:', 'note'), list);
   }
-  if (info.actions.length) {
-    const row = el('div', undefined, 'row');
-    row.append(...info.actions.map(([label, action], i) => {
-      const button = el('button', label, i ? '' : 'primary');
-      button.type = 'button'; button.onclick = action;
-      return button;
-    }));
-    nodes.push(row);
+  for (const [label, action] of info.actions) {
+    const button = el('button', label);
+    button.type = 'button'; button.onclick = action;
+    nodes.push(button);
   }
   $('stage-detail').replaceChildren(...nodes);
 }
+
+// ---- shell: views, drawer, menus ---------------------------------------
+function drawShell() {
+  const uploading = !dataset || picking;
+  $('upload').hidden = !uploading;
+  $('loaded').style.display = uploading ? 'none' : 'contents';
+  $('upload-back').hidden = !dataset;
+  $('toolbar').hidden = !dataset || (uploading && view === 'workspace');
+  $('view-workspace').style.display = view === 'workspace' ? 'contents' : 'none';
+  $('swarm').hidden = view !== 'agents';
+  $('view-reports').hidden = view !== 'reports';
+  for (const [id, name] of [['nav-workspace', 'workspace'], ['nav-agents', 'agents'], ['nav-reports', 'reports']]) {
+    if (view === name) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  }
+  $('top-dataset').textContent = $('filename').textContent = dataset ? dataset.name : '';
+  $('synthetic').hidden = !dataset?.synthetic;
+  const size = dataset ? dataset.size ?? new Blob([dataset.csv]).size : 0;
+  $('rowcount').textContent = result && result.data === dataset ? plural(result.report.rows, 'row') : dataset ? `${(size / 1024).toFixed(1)} KB` : '';
+  $('ready').hidden = running || !!failure || !!(result && result.data === dataset);
+  let text = 'No dataset', tone = '';
+  if (loading) text = 'Reading file…';
+  else if (running) text = 'Auditing…';
+  else if (failure) [text, tone] = ['Audit not completed', 'violation'];
+  else if (result && !$('outdated').hidden) [text, tone] = ['Results outdated', 'review'];
+  else if (result) [text, tone] = {issues_detected: ['Audit done: issues found', result.report.category_rows.timing_violation ? 'violation' : 'review'],
+    insufficient_metadata: ['Audit done: cannot assess', 'unknown'], no_listed_issue: ['Audit done: nothing flagged', 'ok']}[result.report.outcome];
+  else if (dataset) text = 'Not audited';
+  if ($('run-status').textContent !== text) $('run-status').textContent = text;
+  $('run-status').className = tone;
+  drawReports();
+  drawDrawer();
+}
+function show(name) {
+  view = name;
+  $('nav').classList.remove('open');
+  $('nav-toggle').setAttribute('aria-expanded', 'false');
+  closeMenus();
+  drawSwarm();
+  syncButtons();
+}
+function drawReports() {
+  const current = result && result.data === dataset && $('outdated').hidden;
+  $('audit-report').hidden = !current;
+  $('report-empty').hidden = !!current;
+  if (!current) return;
+  const r = result.report;
+  $('report-meta').textContent = `${r.dataset} · engine ${r.version} · ${plural(r.rows, 'row')} · ${plural(flat.length, 'finding')} · freshness ${r.settings.max_age_hours} h · buffer ${r.settings.safety_seconds} s`;
+  $('checks-rows').replaceChildren(...r.checks_run.map(c => {
+    const tr = el('tr');
+    tr.append(el('td', c.label), el('td', c.active ? c.findings.toLocaleString('en') : 'off (buffer is 0)', 'num'));
+    return tr;
+  }));
+}
+const MENUS = {settings: 'settings-button', 'export-menu': 'export-button'};
+function closeMenus(except) {
+  for (const [id, button] of Object.entries(MENUS)) if (id !== except) { $(id).hidden = true; $(button).setAttribute('aria-expanded', 'false'); }
+}
+function openMenu(id) {
+  closeMenus(id);
+  $(id).hidden = false;
+  $(MENUS[id]).setAttribute('aria-expanded', 'true');
+}
+for (const [id, button] of Object.entries(MENUS)) $(button).onclick = () => $(id).hidden ? openMenu(id) : closeMenus();
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu') && e.target.id !== 'run') closeMenus(); });
+function openFinding(item) {
+  selected = item; agentOpen = null;
+  if (view !== 'workspace') { picking = false; show('workspace'); }
+  drawTable();
+  $('evidence').querySelector('tr.selected')?.scrollIntoView({block: 'nearest'});
+}
+function drawDrawer() {
+  const finding = view === 'workspace' && !picking && !!selected;
+  const agent = view === 'agents' && !!agentOpen;
+  $('drawer').hidden = !(finding || agent);
+  $('detail').hidden = !finding;
+  $('agent-detail').hidden = !agent;
+}
+function closeDrawer() {
+  const row = $('evidence').querySelector('tr.selected button');
+  const node = agentOpen && document.querySelector(`[data-agent="${agentOpen}"]`);
+  if (view === 'agents') agentOpen = null; else selected = null;
+  if (view === 'agents') { drawn = ''; drawSwarm(); node && document.querySelector(`[data-agent="${node.dataset.agent}"]`)?.focus(); }
+  else { drawTable(); row && $('evidence').querySelector('button')?.blur(); }
+  drawDrawer();
+}
+$('drawer-close').onclick = closeDrawer;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('help').open) return;
+  if (!$('settings').hidden || !$('export-menu').hidden) return closeMenus();
+  if (!$('drawer').hidden) closeDrawer();
+});
+$('nav-workspace').onclick = () => show('workspace');
+$('nav-agents').onclick = () => show('agents');
+$('nav-reports').onclick = () => show('reports');
+$('nav-toggle').onclick = () => $('nav-toggle').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
+$('help-button').onclick = () => $('help').showModal();
+$('help-close').onclick = () => $('help').close();
 
 const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
 
@@ -633,22 +855,23 @@ function render(used) {
   staleReason = '';
   $('results').hidden = false;
   $('results').classList.remove('outdated');
+  $('drawer').classList.remove('outdated');
   $('outdated').hidden = true;
   const violations = r.category_rows.timing_violation;
-  $('outcome').className = `panel outcome ${r.outcome}${violations ? ' violation' : ''}`;
+  $('outcome').className = `summary dim ${r.outcome}${violations ? ' violation' : ''}`;
   $('outcome-title').textContent = {issues_detected: 'Issues detected', insufficient_metadata: 'Insufficient metadata to assess', no_listed_issue: 'No listed issue detected'}[r.outcome];
   $('outcome-text').textContent = {
     issues_detected: `${plural(r.flagged_rows, 'row')} to investigate.` + (r.category_rows.unassessable ? ` ${plural(r.category_rows.unassessable, 'row')} also cannot be fully assessed.` : ''),
     insufficient_metadata: `${plural(r.category_rows.unassessable, 'row')} cannot be assessed. This is not a pass.`,
     no_listed_issue: 'These checks found nothing in the supplied metadata. This does not certify the dataset or a backtest.'}[r.outcome];
-  $('run-meta').textContent = `Dataset: ${r.dataset}${used.synthetic ? ' (synthetic)' : ''} · Freshness threshold: ${r.settings.max_age_hours} h · Availability buffer: ${r.settings.safety_seconds} s`;
+  $('run-meta').textContent = `Freshness ${r.settings.max_age_hours} h · buffer ${r.settings.safety_seconds} s${used.synthetic ? ' · synthetic data' : ''}`;
   $('metrics').replaceChildren(...[
-    ['Rows assessed', r.rows], ['Rows with timing violations', violations],
-    ['Rows with unknown or invalid timestamps', r.category_rows.unassessable],
-    ['Rows requiring other review', r.category_rows.other_review],
-    ['Rows with no listed issue detected', r.rows_without_detected_issues]].map(([title, value]) => {
+    ['Rows audited', r.rows], ['Timing violation', violations, 'timing_violation'],
+    ['Cannot assess', r.category_rows.unassessable, 'unassessable'],
+    ['Other review', r.category_rows.other_review, 'other_review'],
+    ['No listed issue', r.rows_without_detected_issues]].map(([title, value, cls]) => {
       const box = el('div', undefined, 'metric');
-      box.append(el('b', value.toLocaleString('en')), el('span', title));
+      box.append(el('b', value.toLocaleString('en'), value ? cls : ''), el('span', title));
       return box;
     }));
   // One table line per issue; violations first, then unassessable, then other review.
@@ -667,30 +890,32 @@ function drawTable() {
   const matches = flat.filter(({f, issue}) => (!type || issue.code === type) &&
     (!query || [f.asset, f.feature, f.decision_id].some(v => v.toLowerCase().includes(query))));
   const shown = matches.slice(0, LIMIT);
-  if (!shown.includes(selected)) selected = shown[0] || null;
+  if (!shown.includes(selected)) selected = null;
   $('evidence').replaceChildren(...shown.map(item => {
     const {f, issue} = item;
     const tr = el('tr', undefined, item === selected ? 'selected' : '');
-    const first = el('td'), button = el('button', `${CATEGORY[issue.category]}: ${result.report.reference[issue.code].label}`, issue.category);
+    const first = el('td'), button = el('button');
     button.type = 'button';
+    button.append(el('small', CATEGORY[issue.category], issue.category), el('span', result.report.reference[issue.code].label));
     button.setAttribute('aria-pressed', item === selected);
     first.append(button);
     tr.append(first, el('td', f.asset || '(empty)'), el('td', f.feature || '(empty)'),
       el('td', f.decision_time || '(empty)', 'time'), el('td', f.available_time || '(empty)', 'time'),
-      el('td', difference(f.difference_seconds), 'num'), el('td', f.row, 'num'));
+      el('td', difference(f.difference_seconds).replace(' decision', ''), 'num'), el('td', f.row, 'num'));
     tr.onclick = () => {
       selected = item;
       for (const row of $('evidence').children) {
         row.classList.toggle('selected', row === tr);
         row.querySelector('button').setAttribute('aria-pressed', row === tr);
       }
+      closeMenus();
       drawDetail();
     };
     return tr;
   }));
-  $('showing').textContent = `Showing ${shown.length.toLocaleString('en')} of ${plural(flat.length, 'finding')} on ${plural(result.report.flagged_rows, 'row')}.` +
-    (matches.length < flat.length ? ` ${matches.length.toLocaleString('en')} match the filters.` : '') +
-    (matches.length > LIMIT ? ` Display limit is ${LIMIT}.` : '') + ' Exports always include every finding.';
+  $('showing').textContent = `Showing ${shown.length.toLocaleString('en')} of ${plural(flat.length, 'finding')}` +
+    (matches.length < flat.length ? ` · ${matches.length.toLocaleString('en')} match` : '') +
+    (matches.length > LIMIT ? ` · display limit ${LIMIT}; exports include all` : '');
   $('filters').hidden = $('table-wrap').hidden = !flat.length;
   $('table-wrap').hidden = !shown.length;
   $('empty').textContent = !flat.length ? 'No findings detected by these checks.' : !shown.length ? 'No matching findings. Clear the search or type filter to see them.' : '';
@@ -698,11 +923,14 @@ function drawTable() {
 }
 
 function drawDetail() {
-  $('detail').hidden = !selected;
+  drawDrawer();
   if (!selected) return;
   drawAssessments();
   const {f, issue} = selected;
   const about = result.report.reference[issue.code];
+  $('drawer-title').textContent = `CSV row ${f.row}`;
+  $('detail-kind').textContent = `${CATEGORY[issue.category]}: ${about.label}`;
+  $('detail-kind').className = issue.category;
   $('detail-sentence').textContent = issue.detail;
   for (const key of ['why', 'verify', 'unknown']) $('detail-' + key).textContent = about[key];
   const times = [['Decision', f.decision_time, f.decision_time_utc], ['Feature available', f.available_time, f.available_time_utc]];
@@ -715,14 +943,12 @@ function drawDetail() {
   }));
   const utc = (raw, value) => !raw ? '(empty)' : value ? `${raw}\nUTC ${value.replace('+00:00', 'Z')}` : `${raw} (not readable)`;
   $('detail-list').replaceChildren(...[
-    ['Finding', `${CATEGORY[issue.category]}: ${about.label} (${issue.code})`],
-    ['CSV row', f.row], ['Decision ID', f.decision_id || '(empty)'],
-    ['Asset', f.asset || '(empty)'], ['Feature', f.feature || '(empty)'],
-    ['Decision time', utc(f.decision_time, f.decision_time_utc)],
-    ['Available time', utc(f.available_time, f.available_time_utc)],
-    ['Time difference', f.difference_seconds === null ? 'Not calculable' : f.difference_seconds === 0 ? 'Same instant' : `Available ${span(f.difference_seconds)} ${f.difference_seconds > 0 ? 'after' : 'before'} decision`],
-    ['All findings on this row', f.issues.map(i => i.code).join(', ')]
-  ].flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
+    ['Decision ID', f.decision_id || '(empty)'], ['Asset', f.asset || '(empty)'], ['Feature', f.feature || '(empty)'],
+    ['Decision', utc(f.decision_time, f.decision_time_utc), 'time'],
+    ['Available', utc(f.available_time, f.available_time_utc), 'time'],
+    ['Difference', f.difference_seconds === null ? 'Not calculable' : f.difference_seconds === 0 ? 'Same instant' : `Available ${span(f.difference_seconds)} ${f.difference_seconds > 0 ? 'after' : 'before'} decision`],
+    ['Row findings', f.issues.map(i => i.code).join(', ')]
+  ].flatMap(([term, value, cls]) => [el('dt', term), el('dd', value, cls)]));
 }
 $('search').oninput = drawTable;
 
@@ -731,21 +957,56 @@ const ROLE = {coordinator: '#9fb0c8', inspector: '#7fb2ff', availability: '#4fc3
 const STATUS = {waiting: '○ Waiting', running: '… Running', completed: '✓ Completed', failed: '✕ Failed', cancelled: '■ Cancelled', skipped: '– Skipped'};
 const ENGINE = {confirmed: ['Confirmed violation', 'timing_violation'], possible: ['Possible issue', 'other_review'], unknown: ['Unknown', 'unassessable']};
 const VERDICT = {supported: 'supported', disputed: 'DISPUTED', insufficient: 'insufficient evidence', not_reviewed: 'not reviewed'};
-const PLAN = [['coordinator', 'Coordinator', 'Assigns work, verifies citations, assembles the report. Code, no model.'],
+const PLAN = [['coordinator', 'Coordinator (code, no model)', 'Assigns work, verifies citations, assembles the report.'],
   ['inspector', 'Data inspector', 'Schema, missing fields and timestamp quality.'],
   ['availability', 'Availability investigator', 'Was the information available at each decision time?'],
   ['leakage', 'Leakage reviewer', 'Future information, revised data, suspicious joins.'],
   ['reviewer', 'Independent reviewer', 'Challenges claims and checks their evidence. Waits for the three specialists.']];
 let agentConfig = null, swarm = null, swarmTimer = 0, swarmNote = '', drawn = '';
-const openAgents = new Set();
+const plan = key => PLAN.find(x => x[0] === key);
 
 const auditIsCurrent = () => !!(result && !result.stored && result.data === dataset && $('outdated').hidden);
 function dropSwarm() {
   if (!swarm) return;
   if (swarm.status === 'running') post(`/agents/runs/${swarm.id}/cancel`, '{}').catch(() => {});
-  swarm = null; clearTimeout(swarmTimer); drawn = '';
+  swarm = null; clearTimeout(swarmTimer); drawn = ''; agentOpen = null;
   swarmNote = 'The previous agent review was cleared because the dataset, a setting or the audit changed.';
   drawSwarm();
+}
+const lastEvent = key => swarm?.events.filter(e => e.agent === key).pop();
+// Real elapsed time: the recorded duration, or time since this agent's latest "Started" event.
+function elapsed(key) {
+  const a = swarm?.agents[key];
+  if (!a) return '';
+  if (a.status !== 'running') return a.duration_ms === null ? '' : `${(a.duration_ms / 1000).toFixed(1)} s`;
+  const start = swarm.events.filter(e => e.agent === key && (e.message === 'Started' || key === 'coordinator' && e.kind === 'task')).pop();
+  return start ? `${Math.max(0, (Date.now() - Date.parse(start.time)) / 1000).toFixed(0)} s` : '';
+}
+function actionLine(key) {
+  const a = swarm?.agents[key];
+  if (!a) return plan(key)[2];
+  if (a.status === 'failed') return a.error;
+  if (a.status === 'completed' || a.status === 'skipped') return a.summary || lastEvent(key)?.message || '';
+  if (a.status === 'running') return lastEvent(key)?.message === 'Started' ? a.task : lastEvent(key)?.message || a.task;
+  if (a.status === 'cancelled') return 'Stopped before finishing.';
+  return a.depends_on.length ? `Waits for: ${a.depends_on.map(d => swarm.agents[d].name).join(', ')}` : a.task;
+}
+function currentAction() {
+  if (!agentConfig) return ['Checking for a model provider…', ''];
+  if (!agentConfig.available) return ['Agent review is not available', agentConfig.reason];
+  if (!swarm) return auditIsCurrent()
+    ? ['Ready to review', `${plural(result.report.flagged_rows, 'flagged row')} from the audit engine.`]
+    : ['Run the audit first', 'Agents work from its results.'];
+  if (swarm.status !== 'running') return [{completed: 'Review completed', incomplete: 'Review incomplete: an agent failed', cancelled: 'Review cancelled'}[swarm.status], swarm.final?.headline || ''];
+  const busy = ['inspector', 'availability', 'leakage', 'reviewer'].filter(k => swarm.agents[k].status === 'running');
+  const latest = swarm.events.filter(e => busy.includes(e.agent) && e.message !== 'Started').pop();
+  if (busy[0] === 'reviewer') {
+    const claims = ['inspector', 'availability', 'leakage'].reduce((n, k) => n + swarm.agents[k].claims.length, 0);
+    return [`Independent reviewer: checking ${plural(claims, 'claim')}.`, latest?.message || ''];
+  }
+  if (!busy.length) return ['Coordinator: assigning work.', ''];
+  return [busy.length === 1 ? `${swarm.agents[busy[0]].name}: reviewing ${plural(result.report.flagged_rows, 'flagged row')}.` : `${busy.length} specialists reviewing ${plural(result.report.flagged_rows, 'flagged row')}.`,
+    latest ? `Latest: ${swarm.agents[latest.agent].name}: ${latest.message}` : ''];
 }
 function drawSwarmControls() {
   if (DEMO) return;
@@ -753,41 +1014,87 @@ function drawSwarmControls() {
   $('swarm-start').disabled = !ready || swarm?.status === 'running';
   $('swarm-cancel').disabled = swarm?.status !== 'running';
   $('swarm-retry').disabled = !swarm || swarm.status === 'running' || !Object.values(swarm.agents).some(a => ['failed', 'cancelled'].includes(a.status));
+  const [title, sub] = currentAction();
+  if ($('current-action').textContent !== title + sub) $('current-action').replaceChildren(document.createTextNode(title), el('small', sub));
   let text = swarmNote;
-  if (!agentConfig) text = 'Checking whether a model provider is configured…';
-  else if (!agentConfig.available) text = `Agent review is not available. ${agentConfig.reason}`;
-  else if (swarm) text = `${agentConfig.live ? 'Live model run' : 'SCRIPTED FIXTURE, no AI'} · ${{running: 'Running', completed: 'Completed', incomplete: 'Incomplete: an agent failed', cancelled: 'Cancelled'}[swarm.status]} · cost ${swarm.status === 'cancelled' ? 'at most ' : ''}$${swarm.spent_usd.toFixed(3)} of $${swarm.budget_usd.toFixed(2)} cap · ${plural(swarm.rows_shared, 'row')} ${agentConfig.live ? 'sent' : 'read'}`;
-  else if (!auditIsCurrent()) text = text || 'Run the audit first. Agents work from its results.';
-  else text = agentConfig.live ? 'Ready. Tick the box to allow excerpts to be sent, then start.' : 'SCRIPTED FIXTURE mode: canned agent text, no AI. Ready to start.';
+  if (swarm) text = `${agentConfig.live ? 'Live model run' : 'SCRIPTED FIXTURE, no AI'} · cost ${swarm.status === 'cancelled' ? 'at most ' : ''}$${swarm.spent_usd.toFixed(3)} of $${swarm.budget_usd.toFixed(2)} cap · ${plural(swarm.rows_shared, 'row')} ${agentConfig.live ? 'sent' : 'read'}`;
+  else if (agentConfig?.available && !agentConfig.live) text = `SCRIPTED FIXTURE mode: canned agent text, no AI. ${text}`;
+  else if (agentConfig?.available && auditIsCurrent() && !$('consent').checked) text = `${text} Nothing is sent until you tick the box and press Start.`.trim();
   if ($('swarm-state').textContent !== text) $('swarm-state').textContent = text;
-}
-function card(key, name, role) {
-  const a = swarm?.agents[key], status = a?.status || 'waiting';
-  const box = el('article', undefined, `agent ${status} ${key === 'coordinator' || key === 'reviewer' ? 'wide' : ''}`);
-  box.style.setProperty('--role', ROLE[key]); box.dataset.agent = key;
-  box.append(el('h3', name), el('p', role, 'note'), el('span', STATUS[status], `badge ${status}`));
-  if (!a) return box;
-  if (a.depends_on.length) box.append(el('p', `Depends on: ${a.depends_on.map(d => swarm.agents[d].name).join(', ')}`, 'note'));
-  if (key !== 'coordinator') box.append(el('p', `Task: ${a.task}`, 'note'));
-  const facts = [a.duration_ms !== null && `${(a.duration_ms / 1000).toFixed(1)} s`, a.usage && `${a.usage.tool_calls} tool call(s)`,
-    a.usage && swarm.live && `${a.usage.input_tokens + a.usage.output_tokens} tokens, $${a.usage.cost_usd.toFixed(3)}`].filter(Boolean);
-  if (facts.length) box.append(el('p', facts.join(' · '), 'mono'));
-  if (a.error) box.append(el('p', `Error: ${a.error}`, 'error'));
-  if (a.summary) box.append(el('p', key === 'coordinator' ? a.summary : `Agent summary: ${a.summary}`));
-  if (a.claims.length || a.assessments.length) {
-    const details = el('details');
-    details.open = openAgents.has(key);
-    details.ontoggle = () => details.open ? openAgents.add(key) : openAgents.delete(key);
-    details.append(el('summary', a.claims.length ? plural(a.claims.length, 'claim') : plural(a.assessments.length, 'assessment')));
-    for (const c of a.claims) details.append(claimNode(c));
-    for (const v of a.assessments) {
-      const item = el('div', undefined, 'claim');
-      item.append(el('b', `${v.claim_id}: ${VERDICT[v.verdict]}`), el('span', v.reason));
-      details.append(item);
-    }
-    box.append(details);
+  $('nav-badge').textContent = swarm?.status === 'running' ? '● running' : '';
+  for (const node of document.querySelectorAll('[data-elapsed]')) {
+    const status = swarm?.agents[node.dataset.elapsed]?.status || 'waiting';
+    node.textContent = [STATUS[status], elapsed(node.dataset.elapsed)].filter(Boolean).join(' · ');
   }
+}
+function nodeCard(key) {
+  const status = swarm?.agents[key]?.status || 'waiting';
+  const box = el('button', undefined, `node ${status}`);
+  box.type = 'button'; box.dataset.agent = key;
+  box.setAttribute('aria-pressed', agentOpen === key);
+  const top = el('span', undefined, 'top'), state = el('span', STATUS[status], 'state');
+  state.dataset.elapsed = key;
+  top.append(el('b', plan(key)[1]), state);
+  box.append(top, el('span', actionLine(key), 'action'));
+  box.onclick = () => { agentOpen = agentOpen === key ? null : key; drawn = ''; drawSwarm(); };
   return box;
+}
+function reportNode() {
+  const final = swarm?.final;
+  const box = el('button', undefined, `node ${final ? 'completed' : 'waiting'}`);
+  box.type = 'button'; box.id = 'report-node'; box.disabled = !final;
+  const top = el('span', undefined, 'top');
+  top.append(el('b', 'Report'), el('span', final ? '✓ Open' : '○ Waiting', 'state'));
+  box.append(top, el('span', final ? final.headline : 'Assembled by the coordinator.', 'action'));
+  box.onclick = () => show('reports');
+  return box;
+}
+function drawMap() {
+  const level = (cls, ...nodes) => { const box = el('div', undefined, `level ${cls}`); box.append(...nodes); return box; };
+  const line = cls => el('span', undefined, `link-line ${cls || ''}`);
+  const focused = document.activeElement?.dataset?.agent;
+  $('board').replaceChildren(level('one', nodeCard('coordinator')), line(), line('fan'),
+    level('three', ...['inspector', 'availability', 'leakage'].map(nodeCard)), line('fan up'), line(),
+    level('one', nodeCard('reviewer')), line(), level('one', reportNode()));
+  if (focused) document.querySelector(`[data-agent="${focused}"]`)?.focus();
+}
+function drawAgentDetail() {
+  if (view !== 'agents' || !agentOpen) return;
+  const key = agentOpen, a = swarm?.agents[key];
+  $('drawer-title').textContent = plan(key)[1];
+  const nodes = [el('p', plan(key)[2], 'note')];
+  if (!a) nodes.push(el('p', 'No run yet.'));
+  else {
+    const facts = [STATUS[a.status], elapsed(key), a.usage && plural(a.usage.tool_calls, 'tool call'),
+      a.usage && swarm.live && `${a.usage.input_tokens + a.usage.output_tokens} tokens, $${a.usage.cost_usd.toFixed(3)}`].filter(Boolean);
+    nodes.push(el('p', facts.join(' · '), 'mono'));
+    if (key !== 'coordinator') nodes.push(el('h3', 'Task'), el('p', a.task));
+    if (a.depends_on.length) nodes.push(el('h3', 'Depends on'), el('p', a.depends_on.map(d => swarm.agents[d].name).join(', ')));
+    if (a.error) nodes.push(el('p', `Error: ${a.error}`, 'error'));
+    if (a.summary) nodes.push(el('h3', key === 'coordinator' ? 'Output' : 'Agent summary (AI interpretation)'), el('p', a.summary));
+    const cited = rows => {
+      const line = el('p');
+      for (const row of rows) {
+        const found = flat.find(x => x.f.row === row);
+        if (!found) continue;
+        const button = el('button', `Open row ${row} evidence`, 'link');
+        button.type = 'button'; button.onclick = () => openFinding(found);
+        line.append(button, ' ');
+      }
+      return line;
+    };
+    if (a.claims.length) nodes.push(el('h3', 'Cited findings'), ...a.claims.flatMap(c => [claimNode(c), cited(c.rows)]));
+    if (a.assessments.length) {
+      nodes.push(el('h3', 'Assessments'), ...a.assessments.map(v => {
+        const item = el('div', undefined, 'claim');
+        item.append(el('b', `${v.claim_id}: ${VERDICT[v.verdict]}`), el('span', v.reason));
+        return item;
+      }));
+    }
+    const events = swarm.events.filter(e => e.agent === key);
+    if (events.length) nodes.push(el('h3', 'Events'), ...events.map(e => el('p', `${new Date(e.time).toLocaleTimeString('en-GB')}  ${e.message}`, 'mono')));
+  }
+  $('agent-detail').replaceChildren(...nodes);
 }
 function claimNode(c, review) {
   const item = el('div', undefined, 'claim');
@@ -804,7 +1111,8 @@ function drawSwarm() {
   const signature = JSON.stringify(swarm);
   if (signature !== drawn || !$('board').children.length) {
     drawn = signature;
-    $('board').replaceChildren(...PLAN.map(([key, name, role]) => card(key, name, role)));
+    drawMap();
+    drawAgentDetail();
     $('run-log').hidden = !swarm;
     $('run-events').replaceChildren(...(swarm?.events || []).map(e => {
       const item = el('li', undefined, e.kind);
@@ -814,12 +1122,15 @@ function drawSwarm() {
     drawFinal();
     if (selected) drawAssessments();
   }
+  $('export-md').hidden = $('export-run').hidden = !swarm?.final;
+  drawDrawer();
   drawSwarmControls();
 }
 function drawFinal() {
   const final = swarm?.final;
   $('final').hidden = !final;
   if (!final) return;
+  $('report-empty').hidden = true;
   $('final-headline').textContent = final.headline;
   $('final-note').textContent = `${final.coverage} ${final.note}`;
   const claims = Object.fromEntries(final.claims.map(c => [c.id, c]));
@@ -832,20 +1143,18 @@ function drawFinal() {
     tr.append(first, el('td', label, cls), el('td', f.codes.join(', ')), el('td', f.claim_ids.join(', ') || 'none'), el('td', review || 'none'), el('td', f.next_action));
     tr.onclick = () => {
       $('search').value = ''; $('type').value = '';
-      selected = flat.find(x => x.f.row === f.row) || null;
-      drawTable();
-      $('detail').scrollIntoView({block: 'start'});
+      openFinding(flat.find(x => x.f.row === f.row) || null);
     };
     return tr;
   }));
   const extra = final.agent_only_claim_ids.map(id => claimNode(claims[id], claims[id].review));
-  $('agent-only').replaceChildren(...(extra.length ? [el('h3', 'Raised by agents only: possible issues, not engine findings', 'explain'), ...extra] : []));
+  $('agent-only').replaceChildren(...(extra.length ? [el('h3', 'Raised by agents only: possible issues, not engine findings'), ...extra] : []));
 }
 function drawAssessments() {
   const nodes = [];
   if (swarm?.final && selected) {
     const related = swarm.final.claims.filter(c => c.rows.includes(selected.f.row));
-    nodes.push(el('h3', 'Agent assessments (AI interpretation, separate from the engine result)', 'explain'));
+    nodes.push(el('h3', 'Agent assessments (AI interpretation, separate from the engine result)'));
     if (!swarm.live) nodes[0].textContent = 'Agent assessments (SCRIPTED FIXTURE, no AI)';
     nodes.push(...(related.length ? related.map(c => claimNode(c, c.review)) : [el('p', 'No agent made a claim about this row.', 'note')]));
   }
@@ -860,7 +1169,7 @@ async function pollSwarm() {
     if (swarm?.id !== id) return;
     if (!response.ok) throw Error(next.error);
     swarm = next; $('swarm-error').textContent = '';
-    drawSwarm();
+    drawSwarm(); drawShell();
     if (swarm.status !== 'running') { log('Coordinator', 'Agent review finished', swarm.status); return; }
   } catch (e) {
     if (swarm?.id !== id) return;
@@ -882,7 +1191,7 @@ async function swarmAction(path, body, message) {
   } catch (e) { $('swarm-error').textContent = e.message || 'The request failed.'; }
 }
 $('swarm-start').onclick = () => {
-  $('swarm-start').disabled = true; openAgents.clear();
+  $('swarm-start').disabled = true;
   swarmAction('/agents/runs', JSON.stringify({...JSON.parse(result.request), consent: $('consent').checked}), 'Agent review started');
 };
 $('swarm-cancel').onclick = () => { $('swarm-cancel').disabled = true; swarmAction(`/agents/runs/${swarm.id}/cancel`, '{}', 'Cancel requested'); };
@@ -903,7 +1212,14 @@ async function loadAgentConfig() {
   catch { agentConfig = {available: false, reason: 'Could not reach the local server.'}; }
   if (agentConfig.available && agentConfig.live) {
     $('consent-row').hidden = false;
-    $('consent-text').textContent = `Send excerpts to ${agentConfig.provider} (${agentConfig.model}): check results, and up to ${agentConfig.max_rows_shared} rows of these columns only: ${agentConfig.columns.join(', ')}. Cost cap $${agentConfig.budget_usd.toFixed(2)} per run, billed to your account.`;
+    $('consent-text').textContent = `Send excerpts to ${agentConfig.provider} (cost cap $${agentConfig.budget_usd.toFixed(2)})`;
+    $('disclosure').hidden = false;
+    $('disclosure-list').replaceChildren(...[
+      ['Provider', agentConfig.provider], ['Model', agentConfig.model],
+      ['Data sent', `Check results, and up to ${agentConfig.max_rows_shared} rows of these columns only: ${agentConfig.columns.join(', ')}.`],
+      ['Cost', `Capped at $${agentConfig.budget_usd.toFixed(2)} per run, billed to your account.`],
+      ['When', 'Only after you tick the box and press Start.']
+    ].flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
   }
   drawSwarm();
 }
@@ -922,6 +1238,7 @@ function downloaded(format) {
   log('Export', `${DEMO ? 'Sample activity: ' : ''}${format} download started`, plural(flat.length, 'finding') + ' included');
   drawWorkflow();
 }
+$('export-menu').addEventListener('click', () => closeMenus());
 $('download-json').onclick = () => { downloaded('JSON'); save('asof-report.json', 'application/json', result.stored ? result.stored.json : JSON.stringify(result.report, null, 2) + '\n'); };
 $('download-csv').onclick = async () => {
   clearErrors('general');
@@ -943,13 +1260,7 @@ $('template').onclick = async () => {
   catch (e) { showError('general', e.message); }
 };
 if (DEMO) {
-  for (const node of document.querySelectorAll('.local-only')) node.hidden = true;
-  for (const node of document.querySelectorAll('.demo-only')) node.hidden = false;
-  $('mode').textContent = 'Sample demo';
   $('activity-title').textContent = 'Sample activity';
-  $('demo').textContent = 'Flawed sample';
-  $('clean').textContent = 'Clean sample';
-  $('ai-note').textContent = 'The audit engine is deterministic Python rules; no AI is involved in this sample demo.';
   showSample('energy_features.csv');
 } else loadAgentConfig();
 syncButtons();
