@@ -45,6 +45,10 @@ class ExplanationTest(unittest.TestCase):
         for code, fields in CHECKS.items():
             self.assertTrue(all(fields), code)
         self.assertNotIn('action', report['findings'][0]['issues'][0])
+        ran = {c['code']: c for c in report['checks_run']}
+        self.assertEqual(set(ran), set(CHECKS))
+        self.assertEqual({c: v['findings'] for c, v in ran.items() if v['findings']}, report['checks'])
+        self.assertFalse(ran['SAFETY_MARGIN']['active'])
 
 
 class ExportEndpointTest(unittest.TestCase):

@@ -20,6 +20,68 @@
     "max_age_hours": 24.0,
     "safety_seconds": 0.0
   },
+  "checks_run": [
+    {
+      "code": "FUTURE_DATA",
+      "label": "Arrived after the decision",
+      "findings": 1,
+      "active": true
+    },
+    {
+      "code": "SAFETY_MARGIN",
+      "label": "Inside the availability buffer",
+      "findings": 0,
+      "active": false
+    },
+    {
+      "code": "UNKNOWN_AVAILABILITY",
+      "label": "Availability unknown",
+      "findings": 1,
+      "active": true
+    },
+    {
+      "code": "INVALID_AVAILABLE_TIME",
+      "label": "Availability timestamp unreadable",
+      "findings": 0,
+      "active": true
+    },
+    {
+      "code": "INVALID_DECISION_TIME",
+      "label": "Decision timestamp unreadable",
+      "findings": 0,
+      "active": true
+    },
+    {
+      "code": "INVALID_ROW",
+      "label": "Malformed CSV row",
+      "findings": 0,
+      "active": true
+    },
+    {
+      "code": "MISSING_IDENTITY",
+      "label": "Missing identity",
+      "findings": 0,
+      "active": true
+    },
+    {
+      "code": "STALE_DATA",
+      "label": "Older than freshness threshold",
+      "findings": 1,
+      "active": true
+    },
+    {
+      "code": "DUPLICATE_SELECTION",
+      "label": "Feature selected more than once",
+      "findings": 1,
+      "active": true
+    },
+    {
+      "code": "INCONSISTENT_DECISION_TIME",
+      "label": "Conflicting decision times",
+      "findings": 0,
+      "active": true
+    }
+  ],
   "reference": {
     "DUPLICATE_SELECTION": {
       "label": "Feature selected more than once",

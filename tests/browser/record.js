@@ -1,4 +1,5 @@
 // Regenerates launch screenshots and the captioned walkthrough from the static demo.
+const {spawn} = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,6 +19,20 @@ const url = pathToFileURL(path.join(ROOT, 'site', 'index.html')).href;
     await page.screenshot({path: path.join(docs, `${name}.png`)});
     await page.close();
   }
+
+  // The completed workflow in the real local app, so the activity entries are real audit events.
+  const server = spawn('python3', ['-u', path.join(ROOT, 'app.py'), '--port', '0'], {env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}});
+  const base = await new Promise(resolve => server.stdout.on('data', d => resolve(String(d).match(/http:\/\/127\.0\.0\.1:\d+/)[0])));
+  const app = await browser.newPage({viewport: {width: 1280, height: 900}});
+  await app.goto(base);
+  await app.locator('#walkthrough summary').click();
+  await app.click('#demo');
+  await app.locator('#run:not([disabled])').click();
+  await app.waitForSelector('#evidence tr');
+  await Promise.all([app.waitForEvent('download'), app.click('#download-json')]);
+  await app.screenshot({path: path.join(docs, 'workflow.png'), fullPage: true});
+  await app.close();
+  server.kill();
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'asof-video-'));
   const size = {width: 1280, height: 720};

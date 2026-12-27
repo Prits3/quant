@@ -16,6 +16,12 @@ Open http://127.0.0.1:8765 (`--port` changes it). Your data stays on your comput
 
 To look without installing anything, open [`site/index.html`](site/index.html) from a download of this repository. It is an **interactive sample demo** with precomputed results; it does not audit uploads.
 
+## The workflow on screen
+
+*Load dataset → Validate input → Check availability → Review findings → Export evidence.* Each stage shows its status, real result and next action, and an activity list records what happened. A completed stage means processing finished, not that the data passed. Changing the file or a setting resets the stages that depend on it.
+
+![Completed workflow with a selected finding](docs/workflow.png)
+
 ## 60-second walkthrough
 
 1. Read the two timelines at the top: a figure that arrived at 12:00 for a 10:00 decision is flagged; a 09:00 forecast describing 16:00 is allowed.

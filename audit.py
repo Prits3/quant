@@ -228,6 +228,9 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
             'category_rows': {c: category_rows[c] for c in CATEGORIES},
             'checks': dict(sorted(counts.items())),
             'settings': {'max_age_hours': max_age_hours, 'safety_seconds': safety_seconds},
+            'checks_run': [{'code': code, 'label': check[1], 'findings': counts[code],
+                            'active': code != 'SAFETY_MARGIN' or safety_seconds > 0}
+                           for code, check in CHECKS.items()],
             # Explanatory text is stored once per report, not repeated on every finding.
             'reference': {code: dict(zip(('label', 'why', 'verify', 'unknown'), CHECKS[code][1:]))
                           for code in sorted(counts)},

@@ -32,7 +32,18 @@ function startServer() {
   const download = selector => save(page, selector);
 
   check('walkthrough is visible first', await visible('.guide') && await page.locator('.case').count() === 2);
+  const stages = async () => (await page.locator('.stage').evaluateAll(n => n.map(x => ['not_started','running','complete','review','failed','skipped'].find(c => x.classList.contains(c))))).join();
+  check('workflow starts not started', await stages() === 'not_started,not_started,not_started,not_started,not_started' && (await text('#stage-detail')).includes('load a sample'));
+  check('AI involvement stated', (await text('main')).includes('no AI is involved'));
   await page.click('#evidence-button'); await page.waitForSelector('#evidence tr');
+  check('workflow after audit: findings need review', await stages() === 'complete,complete,complete,review,not_started', await stages());
+  check('review stage is current with first evidence', (await text('[aria-current=step]')).includes('Review findings') && (await text('#stage-detail')).includes('Start here: CSV row 3'));
+  await page.click('#stage-check');
+  check('check stage lists checks actually run', (await text('#stage-detail')).includes('Arrived after the decision: 1') && (await text('#stage-detail')).includes('off (buffer is 0)') && (await text('#stage-detail')).includes('7 of 8 rows'));
+  await page.click('#stage-load');
+  check('load stage shows file, size, source', (await text('#stage-detail')).includes('energy_features.csv') && (await text('#stage-detail')).includes('Size:') && (await text('#stage-detail')).includes('synthetic'));
+  const activity = await text('#activity');
+  check('activity records real events without values', ['Sample dataset selected', 'Audit started', 'Required columns verified', 'Audit completed: 4 rows require review'].every(x => activity.includes(x)) && !activity.includes('DE_POWER'), activity);
   check('walkthrough button shows the evidence', (await text('#detail-sentence')) === 'Available 2 hours after decision.');
   check('explanation has why, verify and unknown', (await text('#detail-why')).includes('information it did not have') && (await text('#detail-verify')).includes('ingestion') && (await text('#detail-unknown')).length > 20);
   await page.reload();
@@ -73,6 +84,7 @@ function startServer() {
 
   await page.fill('#buffer', '5');
   check('settings change marks outdated', await visible('#outdated') && await page.isDisabled('#download-json') && await page.isDisabled('#download-csv'));
+  check('settings change resets dependent stages only', await stages() === 'complete,complete,not_started,not_started,not_started' && (await text('#stage-detail')).includes('outdated'), await stages());
   await run();
   check('rerun uses new buffer', (await text('#run-meta')).includes('Availability buffer: 5 s') && await page.locator('#evidence tr').count() === 5 && !(await visible('#outdated')));
   check('rerun export settings', JSON.parse((await download('#download-json')).body).settings.safety_seconds === 5);
@@ -86,6 +98,7 @@ function startServer() {
 
   await page.click('#clean'); await page.waitForFunction(() => document.querySelector('#filename').textContent.includes('clean'));
   check('dataset change marks outdated', await visible('#outdated'));
+  check('dataset change resets validation too', await stages() === 'complete,not_started,not_started,not_started,not_started', await stages());
   await run();
   check('clean outcome', await text('#outcome-title') === 'No listed issue detected' && (await text('#empty')) === 'No findings detected by these checks.' && !(await visible('#detail')));
   await page.screenshot({path: `${shots}/desktop-clean.png`, fullPage: true});
@@ -93,6 +106,9 @@ function startServer() {
   const up = async (name, buffer) => { await page.setInputFiles('#file', {name, mimeType: 'text/csv', buffer: Buffer.from(buffer)}); await page.waitForFunction(() => !document.querySelector('#run').disabled); };
   const H = 'decision_id,asset,feature,decision_time,available_time\n';
   await up('unknown.csv', H + 'd1,A,f,2026-01-02T10:00:00Z,\n'); await run();
+  check('unknown metadata stage is not a pass', await stages() === 'complete,complete,complete,review,not_started' && (await page.getAttribute('#stage-review', 'class')).includes('unknown'), await stages());
+  await download('#download-csv'); await page.waitForFunction(() => document.querySelector('#stage-export').classList.contains('complete'));
+  check('export is logged and completes the stage', (await text('#activity')).includes('CSV download started'));
   check('unknown-only outcome', await text('#outcome-title') === 'Insufficient metadata to assess' && !(await visible('#synthetic')));
   const xss = '<img src=x onerror="window.pwned=1">';
   await up(xss.replace(/"/g, "'") + '.csv', H + `"=1+1","${xss.replace(/"/g,'""')}",<script>window.pwned=2</script>,2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`); await run();
@@ -101,12 +117,14 @@ function startServer() {
 
   await up('empty.csv', ''); await run();
   check('empty file error', (await text('#file-error')).includes('Missing columns'));
+  check('failed validation stops dependent stages', await stages() === 'complete,failed,skipped,skipped,skipped' && (await text('#stage-detail')).includes('No rows were audited') && !(await visible('#results')), await stages());
   await up('header.csv', H); await run();
   check('header-only error', (await text('#file-error')).includes('no data rows'));
   await up('quote.csv', H + 'd1,A,"f,2026-01-02T10:00:00Z,\n'); await run();
   check('broken quoting error', (await text('#file-error')).includes('unbalanced quotes'));
   await up('latin.csv', Buffer.from([0x61, 0xff, 0x62]));
   check('non-UTF-8 error', (await text('#file-error')).includes('UTF-8'));
+  check('unreadable file fails the load stage', await stages() === 'failed,skipped,skipped,skipped,skipped', await stages());
 
   let many = H; for (let i = 0; i < 700; i++) many += `d${i},A,feature_with_a_long_name_${i},2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`;
   await up('many.csv', many); await run();

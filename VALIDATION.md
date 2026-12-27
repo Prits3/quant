@@ -10,8 +10,8 @@ Run on 27 December 2026 on macOS. All audit data was synthetic.
 
 Google Chrome 159, headless, Playwright, also repeated from a fresh clone.
 
-- Local app (`tests/browser/local.js`): 39 passed. Guided evidence, upload, settings and reruns, outdated-result state, downloads, search and filter, keyboard selection, invalid input, uploaded markup shown as text, 700-finding display limit, mobile width, console, no external requests.
-- Static demo (`tests/browser/static.js`): 32 passed, over HTTP under a subpath and from disk. No upload or run controls, downloads identical to engine output, only static GET requests.
+- Local app (`tests/browser/local.js`): 52 passed. Workflow stage states for success, findings, unknown metadata, failed input and changed settings or data; activity entries; guided evidence, upload, settings and reruns, outdated-result state, downloads, search and filter, keyboard selection, invalid input, uploaded markup shown as text, 700-finding display limit, mobile width, console, no external requests.
+- Static demo (`tests/browser/static.js`): 34 passed, over HTTP under a subpath and from disk. No upload or run controls, downloads identical to engine output, only static GET requests.
 
 The only console errors in the local run are Chrome's "400 (Bad Request)" entries for deliberately invalid uploads.
 
