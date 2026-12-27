@@ -88,7 +88,24 @@ pre{white-space:pre-wrap;background:var(--bg);padding:8px 10px;border-radius:4px
 a{color:var(--teal)}
 h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
 .explain+p{margin:0;overflow-wrap:anywhere}
-@media(max-width:760px){.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:10px 0 12px;padding:0}
+.stage{width:100%;height:100%;text-align:left;background:var(--bg);border-top:3px solid #52678a;padding:8px 10px}
+.stage b{display:block;font-size:13px}
+.stage span{font-size:12px;color:var(--muted)}
+.stage.not_started,.stage.skipped{opacity:.65;border-top-style:dashed}
+.stage.complete span{color:var(--text)}
+.stage.review{border-top-color:var(--amber)}.stage.review span{color:var(--amber)}
+.stage.failed,.stage.violation{border-top-color:var(--red)}.stage.failed span,.stage.violation span{color:var(--red)}
+.stage.unknown{border-top-color:var(--blue)}.stage.unknown span{color:var(--blue)}
+.stage.current{opacity:1;background:#14302f;border-color:var(--teal);border-top-color:var(--teal)}
+.stage[aria-pressed=true]{box-shadow:inset 0 -3px var(--teal)}
+#stage-detail{border-top:1px solid var(--line);padding-top:10px}
+#stage-detail p{margin:2px 0;overflow-wrap:anywhere}
+#stage-detail ul{margin:6px 0;padding-left:18px;columns:2;font-size:13px}
+#stage-detail .row{margin-top:8px}
+#activity{list-style:none;margin:8px 0 0;padding:0;max-height:170px;overflow:auto;font-size:13px}
+#activity li{display:grid;grid-template-columns:80px 110px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+@media(max-width:760px){.stages{grid-template-columns:1fr}#stage-detail ul{columns:1}#activity li{grid-template-columns:72px minmax(0,1fr)}#activity li span:last-child{grid-column:1/-1}.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
 </style>
 </head>
 <body>
@@ -124,6 +141,13 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
   <p class="row"><button id="evidence-button" type="button">Show the flagged evidence</button><span class="note">Synthetic example, rows 3 and 2 of the sample file. Times are UTC, 2 January 2026.</span></p>
 </details>
 
+<section class="panel" aria-labelledby="workflow-title">
+  <h2 id="workflow-title">Audit workflow</h2>
+  <p class="note">Checks whether each selected feature was available by its decision time. The audit engine is deterministic Python rules; no AI is involved.</p>
+  <ol id="stages" class="stages"></ol>
+  <div id="stage-detail"></div>
+</section>
+
 <section class="panel" aria-labelledby="dataset-title">
   <h2 id="dataset-title">Dataset and audit settings</h2>
   <div class="row">
@@ -158,6 +182,12 @@ h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
   <p id="general-error" class="error" role="alert"></p>
   <p class="help">Checks supplied availability metadata. Does not verify provenance or certify a backtest.</p>
 </section>
+
+<details class="panel" open>
+  <summary id="activity-title">Activity</summary>
+  <ol id="activity" role="log" aria-labelledby="activity-title"></ol>
+  <p class="note">Events from this page session, newest first. Feature values are not logged.</p>
+</details>
 
 <section id="results" hidden aria-label="Audit results">
   <div id="outdated" class="stale-banner" role="status" hidden>Results are outdated: the dataset or a setting changed. Run the audit again before exporting.</div>
@@ -230,6 +260,10 @@ let dataset = null;   // {name, csv, synthetic}
 let result = null;    // {report, request} for the displayed run
 let flat = [], selected = null;
 let loadSeq = 0, version = 0, running = false, loading = false;
+let failure = null;          // {stage, message} for the latest attempt
+let staleReason = '';        // why the displayed run no longer applies
+let runningVersion = -1, inspected = null;
+const exported = new Set();
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -252,12 +286,21 @@ function syncButtons() {
   $('run').disabled = running || loading;
   const outdated = !$('outdated').hidden;
   $('download-json').disabled = $('download-csv').disabled = !result || outdated;
+  drawWorkflow();
 }
-function invalidate() {
+function invalidate(reason) {
   version++;
+  failure = null;
+  inspected = null;
+  exported.clear();
   $('status').textContent = '';
   $('parsed').textContent = '';
-  if (result) { $('outdated').hidden = false; $('results').classList.add('outdated'); }
+  if (result && reason) {
+    staleReason = reason;
+    if ($('outdated').hidden) log('Workspace', 'Previous results marked outdated', reason);
+    $('outdated').hidden = false;
+    $('results').classList.add('outdated');
+  }
   syncButtons();
 }
 function setDataset(next) {
@@ -270,12 +313,17 @@ async function load(source) {
   loading = true;
   setDataset(null);
   clearErrors('file', 'general');
-  invalidate();
+  invalidate('The dataset changed.');
   try {
     const next = await source();
-    if (seq === loadSeq) setDataset(next);
+    if (seq !== loadSeq) return;
+    setDataset(next);
+    if (next) log('Workspace', next.synthetic ? 'Sample dataset selected' : 'User file selected', 'Ready to audit');
   } catch (e) {
-    if (seq === loadSeq) showError('file', e.message);
+    if (seq !== loadSeq) return;
+    showError('file', e.message);
+    failure = {stage: 'load', message: e.message};
+    log('Workspace', 'Dataset not loaded', 'Failed');
   } finally {
     if (seq === loadSeq) { loading = false; syncButtons(); }
   }
@@ -294,8 +342,11 @@ function sample(path, name) {
 function showSample(name) {
   const stored = DEMO.samples[name];
   setDataset({name, csv: stored.input, synthetic: true});
+  failure = null; inspected = null; exported.clear();
   result = {report: JSON.parse(stored.json), stored};
+  log('Workspace', 'Sample activity: dataset selected', 'Synthetic');
   render(dataset);
+  log('Demo', 'Sample activity: precomputed report shown', summary(result.report));
   $('parsed').textContent = `${result.report.rows} rows`;
   syncButtons();
 }
@@ -316,23 +367,34 @@ $('file').onchange = () => {
     if (!file) return null;
     if (file.size > MAX_FILE) throw Error('Choose a CSV no larger than 10 MB.');
     const bytes = await file.arrayBuffer();
-    try { return {name: file.name, csv: new TextDecoder('utf-8', {fatal: true}).decode(bytes), synthetic: false}; }
+    try { return {name: file.name, size: file.size, csv: new TextDecoder('utf-8', {fatal: true}).decode(bytes), synthetic: false}; }
     catch { throw Error('This file is not UTF-8 text. Export it as “CSV UTF-8” and choose it again.'); }
   });
 };
-for (const id of ['age', 'buffer']) $(id).oninput = () => { clearErrors(id, 'general'); invalidate(); };
+for (const id of ['age', 'buffer']) $(id).oninput = () => { clearErrors(id, 'general'); invalidate('An audit setting changed.'); };
 
 $('settings').onsubmit = event => { event.preventDefault(); audit(); };
 async function audit() {
   if (running || loading) return;
   clearErrors();
   const age = $('age').value.trim(), buffer = $('buffer').value.trim();
-  if (age === '' || !(Number(age) > 0 && Number.isFinite(Number(age)))) { showError('age', 'Enter a number of hours greater than 0.'); $('age').focus(); return; }
-  if (buffer === '' || !(Number(buffer) >= 0 && Number.isFinite(Number(buffer)))) { showError('buffer', 'Enter 0 or a positive number of seconds.'); $('buffer').focus(); return; }
-  if (!dataset) { showError('file', 'Choose a CSV file or load a sample first.'); $('file').focus(); return; }
+  const reject = (field, stage, message) => {
+    showError(field, message);
+    failure = {stage, message};
+    inspected = null;
+    log('Workspace', 'Audit not started', 'Input needed');
+    syncButtons();
+    $(field).focus();
+  };
+  if (age === '' || !(Number(age) > 0 && Number.isFinite(Number(age)))) return reject('age', 'check', 'Enter a number of hours greater than 0.');
+  if (buffer === '' || !(Number(buffer) >= 0 && Number.isFinite(Number(buffer)))) return reject('buffer', 'check', 'Enter 0 or a positive number of seconds.');
+  if (!dataset) return reject('file', 'load', 'Choose a CSV file or load a sample first.');
   running = true;
-  invalidate();
+  invalidate(result ? 'A new audit was started.' : '');
   const started = version, used = dataset;
+  runningVersion = started;
+  log('Audit engine', 'Audit started', 'Running');
+  syncButtons();
   $('status').textContent = 'Running audit…';
   try {
     const request = JSON.stringify({csv: used.csv, dataset: used.name, max_age_hours: Number(age), safety_seconds: Number(buffer)});
@@ -341,23 +403,169 @@ async function audit() {
       response = await post('/audit', request);
       data = await response.json();
     } catch { throw Error('No response from AsOf. Check that app.py is still running, then run again.'); }
-    if (started !== version) return;  // inputs changed while running
+    if (started !== version) { log('Audit engine', 'Result discarded', 'Inputs changed while running'); return; }
     if (!response.ok) {
       $('status').textContent = 'Audit not completed.';
       showError(data.field, data.error || 'Audit failed.');
+      failure = {stage: data.field === 'file' ? 'validate' : 'check', message: data.error || 'Audit failed.'};
+      if (data.field === 'file') { result = null; $('results').hidden = true; $('outdated').hidden = true; }
+      log('Audit engine', data.field === 'file' ? 'Input validation failed' : 'Audit failed', 'Failed');
       return;
     }
     result = {report: data, request};
     render(used);
+    log('Audit engine', 'Required columns verified', `${data.rows.toLocaleString('en')} rows parsed`);
+    log('Audit engine', 'Audit completed', summary(data));
     $('parsed').textContent = `${data.rows.toLocaleString('en')} rows parsed`;
     $('status').textContent = `Audit complete: ${plural(flat.length, 'finding')}.`;
   } catch (e) {
-    if (started === version) { $('status').textContent = 'Audit not completed.'; showError('general', e.message); }
+    if (started === version) {
+      $('status').textContent = 'Audit not completed.';
+      showError('general', e.message);
+      failure = {stage: 'check', message: e.message};
+      log('Audit engine', 'No response', 'Failed');
+    } else log('Audit engine', 'Result discarded', 'Inputs changed while running');
   } finally {
     running = false;
     syncButtons();
   }
 }
+function summary(r) {
+  if (r.outcome === 'no_listed_issue') return 'No listed issue detected';
+  const unknown = r.category_rows.unassessable;
+  return `${plural(r.flagged_rows, 'row')} require review` + (unknown ? `; ${unknown.toLocaleString('en')} cannot be assessed` : '');
+}
+function log(component, action, outcome) {
+  const now = new Date(), item = el('li'), time = el('time', now.toLocaleTimeString('en-GB'), 'mono');
+  time.dateTime = now.toISOString();
+  item.append(time, el('span', component), el('span', `${action}: ${outcome}`));
+  $('activity').prepend(item);
+  while ($('activity').children.length > 50) $('activity').lastChild.remove();
+}
+
+const STAGES = [
+  ['load', 'Load dataset', 'Choose the log of feature versions your model used.'],
+  ['validate', 'Validate input', 'Confirm the file can be read and has the required columns and usable timestamps.'],
+  ['check', 'Check availability', 'Comparing each selected feature’s availability with its decision cutoff.'],
+  ['review', 'Review findings', 'Inspect the evidence behind each finding and verify it against source records.'],
+  ['export', 'Export evidence', 'Save the report for the run shown on this page.']];
+const STATE = {not_started: '○ Not started', running: '… Running', complete: '✓ Complete', review: '! Needs review', failed: '✕ Failed', skipped: '– Skipped'};
+
+function describeStages() {
+  const s = Object.fromEntries(STAGES.map(([id]) => [id, {state: 'not_started', lines: [], actions: []}]));
+  const runAction = DEMO || !dataset ? [] : [['Run audit', audit]];
+  const skipAfter = id => { for (const [next] of STAGES.slice(STAGES.findIndex(x => x[0] === id) + 1)) { s[next].state = 'skipped'; s[next].lines = ['Skipped because an earlier step failed.']; } };
+
+  if (dataset) {
+    const size = dataset.size ?? new Blob([dataset.csv]).size;
+    s.load.state = 'complete';
+    s.load.lines = [`File: ${dataset.name}`, `Size: ${size < 1024 ? size + ' bytes' : (size / 1024).toFixed(1) + ' KB'}`, dataset.synthetic ? 'Source: synthetic sample' : 'Source: provided by you'];
+  } else if (loading) {
+    s.load.state = 'running'; s.load.lines = ['Reading the file.'];
+  } else {
+    s.load.lines = ['No dataset yet. Next: load a sample or choose your CSV.'];
+    s.load.actions = DEMO ? [] : [['Load flawed sample', () => $('demo').click()], ['Choose a CSV file', () => $('file').click()]];
+  }
+
+  const r = result?.report, stale = !$('outdated').hidden;
+  const current = r && !stale;
+  const sameData = r && result.data === dataset;
+  if (dataset && !current) {
+    const why = staleReason && r ? `The previous run is outdated. ${staleReason}` : '';
+    s.validate.lines = [why || 'Runs when you start the audit.'];
+    s.check.lines = [why || 'Runs after the input is validated.'];
+    s.validate.actions = s.check.actions = runAction;
+    s.review.lines = [why ? 'Run the audit again to review current findings.' : 'Nothing to review until the audit has run.'];
+    s.export.lines = [why ? 'Exports of the outdated run are disabled.' : 'Available after an audit.'];
+  }
+  if (sameData) {   // validation depends on the file only, so it survives a settings change
+    const bad = (r.checks.INVALID_AVAILABLE_TIME || 0) + (r.checks.INVALID_DECISION_TIME || 0), malformed = r.checks.INVALID_ROW || 0;
+    s.validate.state = bad || malformed ? 'review' : 'complete';
+    s.validate.actions = [];
+    s.validate.lines = [`${r.rows.toLocaleString('en')} rows parsed.`, 'Required columns are present.',
+      `Timestamp format errors: ${bad}. Malformed rows: ${malformed}.` + (bad || malformed ? ' Fix these in the export, using source records.' : '')];
+    if (DEMO) s.validate.lines.push('Precomputed by the audit engine when this demo was built.');
+  }
+  if (current) {
+    s.check.state = 'complete';
+    s.check.lines = [`Timing compared on ${(r.rows - r.category_rows.unassessable).toLocaleString('en')} of ${plural(r.rows, 'row')}. Completed does not mean the dataset passed.`];
+    s.check.checks = r.checks_run.map(c => `${c.label}: ${c.active ? c.findings.toLocaleString('en') : 'off (buffer is 0)'}`);
+    const violations = r.category_rows.timing_violation;
+    if (r.flagged_rows) {
+      s.review.state = 'review';
+      s.review.tone = violations ? 'violation' : r.outcome === 'insufficient_metadata' ? 'unknown' : '';
+      s.review.lines = [`${plural(flat.length, 'finding')} on ${plural(r.flagged_rows, 'row')}. Timing violations: ${violations}. Cannot assess: ${r.category_rows.unassessable}.`,
+        `Start here: CSV row ${flat[0].f.row}. ${flat[0].issue.detail}`];
+      s.review.actions = [['Show first finding', showFirst]];
+    } else {
+      s.review.state = 'complete';
+      s.review.lines = ['No listed issue detected. There is nothing to review from these checks.'];
+    }
+    s.export.state = exported.size ? 'complete' : 'not_started';
+    s.export.lines = [`Formats: JSON report or CSV findings, including all ${plural(flat.length, 'finding')}.`,
+      `Settings used: freshness ${r.settings.max_age_hours} h, buffer ${r.settings.safety_seconds} s.`,
+      exported.size ? `Download started: ${[...exported].join(', ')}.` : 'Next: download the evidence.'];
+    s.export.actions = [['Download JSON', () => $('download-json').click()], ['Download CSV', () => $('download-csv').click()]];
+  }
+  if (running && runningVersion === version) {
+    for (const id of ['validate', 'check']) { s[id].state = 'running'; s[id].actions = []; s[id].lines = ['The engine validates and checks in one request.']; }
+  }
+  if (failure) {
+    const stage = s[failure.stage];
+    stage.state = 'failed';
+    stage.checks = undefined;
+    stage.actions = failure.stage === 'check' ? runAction : [];
+    stage.lines = [failure.message, failure.stage === 'check' ? 'Next: fix the problem, then run the audit.' : 'Next: correct the file and choose it again. No rows were audited.'];
+    skipAfter(failure.stage);
+  }
+  return s;
+}
+function showFirst() {
+  $('search').value = ''; $('type').value = ''; selected = flat[0];
+  drawTable();
+  $('detail').scrollIntoView({block: 'start'});
+}
+function drawWorkflow() {
+  if (!$('stages').children.length) {
+    for (const [id] of STAGES) {
+      const li = el('li'), button = el('button', undefined, 'stage');
+      button.type = 'button'; button.id = 'stage-' + id;
+      button.onclick = () => { inspected = id; drawWorkflow(); };
+      li.append(button); $('stages').append(li);
+    }
+  }
+  const s = describeStages();
+  const now = STAGES.map(x => x[0]).find(id => ['running', 'failed'].includes(s[id].state))
+    || (s.load.state !== 'complete' ? 'load' : s.check.state !== 'complete' ? (s.validate.state === 'not_started' ? 'validate' : 'check')
+    : s.review.state === 'review' && !exported.size ? 'review' : 'export');
+  const open = inspected || now;
+  STAGES.forEach(([id, name], i) => {
+    const button = $('stage-' + id), info = s[id];
+    button.className = `stage ${info.state} ${info.tone || ''} ${id === now ? 'current' : ''}`;
+    button.replaceChildren(el('b', `${i + 1}. ${name}`), el('span', STATE[info.state] + (id === now ? ' · current' : '')));
+    button.setAttribute('aria-pressed', id === open);
+    if (id === now) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+  });
+  const [, name, purpose] = STAGES.find(x => x[0] === open), info = s[open];
+  const nodes = [el('p', `${name} — ${STATE[info.state].slice(2)}`), el('p', purpose, 'note'), ...info.lines.map(line => el('p', line))];
+  nodes[0].style.fontWeight = 650;
+  if (info.checks) {
+    const list = el('ul');
+    list.append(...info.checks.map(text => el('li', text)));
+    nodes.push(el('p', 'Checks run, with findings:', 'note'), list);
+  }
+  if (info.actions.length) {
+    const row = el('div', undefined, 'row');
+    row.append(...info.actions.map(([label, action], i) => {
+      const button = el('button', label, i ? '' : 'primary');
+      button.type = 'button'; button.onclick = action;
+      return button;
+    }));
+    nodes.push(row);
+  }
+  $('stage-detail').replaceChildren(...nodes);
+}
+
 const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
 
 const plural = (n, word) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
@@ -376,6 +584,8 @@ function difference(seconds) {
 
 function render(used) {
   const r = result.report;
+  result.data = used;
+  staleReason = '';
   $('results').hidden = false;
   $('results').classList.remove('outdated');
   $('outdated').hidden = true;
@@ -479,7 +689,12 @@ function save(name, type, text) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('download-json').onclick = () => save('asof-report.json', 'application/json', result.stored ? result.stored.json : JSON.stringify(result.report, null, 2) + '\n');
+function downloaded(format) {
+  exported.add(format);
+  log('Export', `${DEMO ? 'Sample activity: ' : ''}${format} download started`, plural(flat.length, 'finding') + ' included');
+  drawWorkflow();
+}
+$('download-json').onclick = () => { downloaded('JSON'); save('asof-report.json', 'application/json', result.stored ? result.stored.json : JSON.stringify(result.report, null, 2) + '\n'); };
 $('download-csv').onclick = async () => {
   clearErrors('general');
   const current = result, started = version;
@@ -490,7 +705,7 @@ $('download-csv').onclick = async () => {
       if (!response.ok) throw Error();
       text = await response.text();
     }
-    if (started === version) save('asof-findings.csv', 'text/csv;charset=utf-8', text);
+    if (started === version) { save('asof-findings.csv', 'text/csv;charset=utf-8', text); downloaded('CSV'); }
   } catch { showError('general', 'Could not export the CSV. Check that app.py is still running.'); }
 };
 $('download-input').onclick = () => save(dataset.name, 'text/csv;charset=utf-8', dataset.csv);
@@ -503,6 +718,7 @@ if (DEMO) {
   for (const node of document.querySelectorAll('.local-only')) node.hidden = true;
   for (const node of document.querySelectorAll('.demo-only')) node.hidden = false;
   $('mode').textContent = 'Sample demo';
+  $('activity-title').textContent = 'Sample activity';
   $('demo').textContent = 'Flawed sample';
   $('clean').textContent = 'Clean sample';
   showSample('energy_features.csv');
