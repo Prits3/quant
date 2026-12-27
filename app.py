@@ -2,9 +2,11 @@
 import argparse
 import json
 import sys
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from audit import MAX_CSV_BYTES, SettingError, audit, findings_csv
+from memo import build_memo
 from swarm import BUDGET_USD, FixtureProvider, RunManager
 
 ROOT = Path(__file__).resolve().parent
@@ -80,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(403, 'Origin rejected')
         if self.path.startswith('/agents/runs'):
             return self.agent_post(body)
-        if self.path not in ('/audit', '/export-csv'):
+        if self.path not in ('/audit', '/export-csv', '/memo'):
             return self.fail(404, 'Not found')
         try:
             data = json.loads(body)
@@ -90,6 +92,8 @@ class Handler(BaseHTTPRequestHandler):
                            str(data.get('dataset', ''))[:200])
             if self.path == '/audit':
                 self.respond(200, json.dumps(report))
+            elif self.path == '/memo':
+                self.respond(200, build_memo(report, data['csv'], date.today().isoformat()), 'text/html')
             else:  # Re-audits the same input, so nothing is cached between requests.
                 self.respond(200, findings_csv(report), 'text/csv')
         except SettingError as exc:

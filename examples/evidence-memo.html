@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence memo: energy_features.csv</title><style>
+body{font:13px/1.45 system-ui,sans-serif;color:#17202e;background:#fff;max-width:820px;margin:24px auto;padding:0 20px}
+h1{font-size:21px;margin:0}h2{font-size:14px;margin:16px 0 4px;border-bottom:1px solid #c9d2df;padding-bottom:2px}
+p{margin:3px 0}ul{margin:3px 0;padding-left:18px}li{margin:2px 0}a{color:#0b5cad}
+.sub{color:#56647a;font-size:12px}.verdict{border-left:5px solid #56647a;padding:6px 12px;margin:12px 0;font-size:15px}
+.verdict.bad{border-color:#b3261e}.verdict.warn{border-color:#a86500}.verdict.unknown{border-color:#3b5b92}.verdict.ok{border-color:#1d7a63}
+.bad-text{color:#b3261e}.warn-text{color:#8a5300}.unknown-text{color:#3b5b92}.ok-text{color:#1d7a63}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #c9d2df;padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.pair,.long{display:inline-block;margin-right:12px;max-width:100%}.pair{white-space:nowrap}.long{overflow-wrap:anywhere}.pair i,.long i{color:#56647a}
+th{background:#eef2f7}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.evidence{margin-top:28px}tr:target{background:#fff3c4}
+@media print{body{margin:0;max-width:none;font-size:10.5px;line-height:1.35}h1{font-size:17px}h2{font-size:12px;margin:9px 0 3px}.verdict{font-size:12px;margin:7px 0}table,.sub,.mono{font-size:9.5px}li{margin:1px 0}.evidence{break-before:page;margin-top:0}a{color:inherit}}
+</style></head><body>
+<h1>Why should you trust this decision?</h1>
+<p class="sub">Evidence memo · <a href="#source">energy_features.csv</a> · AsOf 0.6.0 · written by fixed rules, not AI</p>
+<div class="verdict bad"><b>Do not rely on this historical result yet.</b><ul><li>1 input row arrived too late [<a href="#row-3">row 3</a>]</li><li>1 input row could not be verified [<a href="#row-5">row 5</a>]</li><li>2 input rows need another look [<a href="#row-6">row 6</a>, <a href="#row-8">row 8</a>]</li><li>4 of 8 input rows had no listed issue [<a href="#row-2">row 2</a>, <a href="#row-4">row 4</a>, <a href="#row-7">row 7</a>, <a href="#row-9">row 9</a>]</li></ul></div>
+<h2>The decisions</h2><table><tr><th>Decision</th><th>Asset</th><th>Decided at</th><th>Inputs</th><th>Status</th></tr>
+<tr><td>d1</td><td>DE_POWER</td><td class="mono">2026-01-02T10:00:00Z</td><td>3 [<a href="#row-2">row 2</a>, <a href="#row-3">row 3</a>, <a href="#row-4">row 4</a>]</td><td class="bad-text"><b>Do not rely yet</b></td></tr>
+<tr><td>d2</td><td>DE_POWER</td><td class="mono">2026-01-02T11:00:00Z</td><td>2 [<a href="#row-5">row 5</a>, <a href="#row-6">row 6</a>]</td><td class="unknown-text"><b>Cannot verify</b></td></tr>
+<tr><td>d3</td><td>DE_POWER</td><td class="mono">2026-01-02T12:00:00Z</td><td>2 [<a href="#row-7">row 7</a>, <a href="#row-8">row 8</a>]</td><td class="warn-text"><b>Check first</b></td></tr>
+<tr><td>d4</td><td>DE_POWER</td><td class="mono">2026-01-02T13:00:00Z</td><td>1 [<a href="#row-9">row 9</a>]</td><td class="ok-text"><b>No listed issue</b></td></tr>
+</table>
+<h2 id="late">These inputs arrived too late</h2><ul>
+<li><b>revised_generation</b> for DE_POWER, decision d1: Available 2 hours after decision. [<a href="#row-3">row 3</a>]</li>
+</ul>
+<h2 id="unverified">These could not be verified</h2><ul>
+<li><b>wind_forecast</b> for DE_POWER, decision d2: Cannot verify when this feature version became available. [<a href="#row-5">row 5</a>]</li>
+</ul>
+<h2 id="check">Also check</h2><ul>
+<li><b>load_forecast</b> for DE_POWER, decision d2: Available 74 hours before decision; the freshness threshold is 24 hours. [<a href="#row-6">row 6</a>]</li>
+<li><b>solar_forecast</b> for DE_POWER, decision d3: Same decision/asset/feature as CSV row 7. [<a href="#row-8">row 8</a>]</li>
+</ul>
+<h2>What to check, and what would change the conclusion</h2><ul>
+<li><b>Arrived after the decision</b> [<a href="#row-3">row 3</a>] Check: This version&#x27;s publication and ingestion records; which version was actually available at the decision. <i>Would change it:</i> A record showing this exact version reached your system by the decision time. Otherwise, recompute the historical result using only what had arrived.</li>
+<li><b>Availability unknown</b> [<a href="#row-5">row 5</a>] Check: Publication and ingestion records for this exact version. Leave it unknown if none exist. <i>Would change it:</i> A publication or ingestion record giving when this version arrived. It could clear the input or show it was late.</li>
+<li><b>Older than freshness threshold</b> [<a href="#row-6">row 6</a>] Check: The expected update schedule of this feed and the version-selection rule. <i>Would change it:</i> The feed schedule showing this age is normal, or the newer version that should have been used.</li>
+<li><b>Feature selected more than once</b> [<a href="#row-8">row 8</a>] Check: Which version the model actually consumed; compare both rows. <i>Would change it:</i> A record of which of the duplicate versions the model consumed.</li>
+</ul>
+<h2>Assumptions this rests on</h2><ul>
+<li>Each <span class="mono">available_time</span> is when that exact version first reached your system. The audit cannot confirm this. <a href="#source">[source]</a></li>
+<li>The file lists every input the model used. A missing row cannot be detected. <a href="#source">[source]</a></li>
+<li>An input more than 24 hours old is worth checking, and arriving at the decision instant counts as in time. <a href="#source">[settings]</a></li>
+</ul><h2>Missing information</h2><ul>
+<li>Usable timestamps for 1 input row. [<a href="#row-5">row 5</a>]</li>
+<li>What was decided and why. The file records identifiers and times, not the reasoning, valuation or position. <a href="#source">[source]</a></li>
+<li>Whether the timestamps are authentic, and whether the result has other weaknesses such as training leakage or survivorship bias. <a href="#source">[source]</a></li></ul>
+<h2 id="source">Source</h2>
+<p>File energy_features.csv, 8 data rows. SHA-256 of the audited text: <span class="mono">f6f333f5aa8fbf0444a7f9f88903ffc98f706fbf54d6132b5744b226240aba85</span></p>
+<p>Columns: <span class="mono">decision_id, asset, feature, decision_time, available_time, event_time, value</span></p>
+<p>Freshness threshold 24 h; availability buffer 0 s. Row numbers are the line where each record starts; the header is line 1.</p>
+<div class="evidence"><h2>Evidence: the rows as supplied</h2>
+<table><tr><th>Row</th><th>Finding, then the row as supplied</th></tr>
+<tr id="row-2"><th>2</th><td><b>No listed issue.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d1</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">wind_forecast</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T10:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T09:00:00Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T16:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">17000</span></span></td></tr>
+<tr id="row-3"><th>3</th><td><b>Available 2 hours after decision.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d1</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">revised_generation</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T10:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T12:00:00Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T09:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">18600</span></span></td></tr>
+<tr id="row-4"><th>4</th><td><b>No listed issue.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d1</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">spot_price</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T10:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T09:59:58Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T09:59:58Z</span></span> <span class="pair"><i>value</i> <span class="mono">83</span></span></td></tr>
+<tr id="row-5"><th>5</th><td><b>Cannot verify when this feature version became available.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d2</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">wind_forecast</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T11:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono"><i>(empty)</i></span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T16:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">18000</span></span></td></tr>
+<tr id="row-6"><th>6</th><td><b>Available 74 hours before decision; the freshness threshold is 24 hours.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d2</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">load_forecast</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T11:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2025-12-30T09:00:00Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T16:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">60000</span></span></td></tr>
+<tr id="row-7"><th>7</th><td><b>No listed issue.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d3</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">solar_forecast</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T12:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T11:00:00Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T16:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">4000</span></span></td></tr>
+<tr id="row-8"><th>8</th><td><b>Same decision/asset/feature as CSV row 7.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d3</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">solar_forecast</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T12:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T11:30:00Z</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T16:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">4500</span></span></td></tr>
+<tr id="row-9"><th>9</th><td><b>No listed issue.</b><br><span class="pair"><i>decision_id</i> <span class="mono">d4</span></span> <span class="pair"><i>asset</i> <span class="mono">DE_POWER</span></span> <span class="pair"><i>feature</i> <span class="mono">spot_price</span></span> <span class="pair"><i>decision_time</i> <span class="mono">2026-01-02T13:00:00Z</span></span> <span class="pair"><i>available_time</i> <span class="mono">2026-01-02T13:00:00+01:00</span></span> <span class="pair"><i>event_time</i> <span class="mono">2026-01-02T12:00:00Z</span></span> <span class="pair"><i>value</i> <span class="mono">85</span></span></td></tr>
+</table></div></body></html>

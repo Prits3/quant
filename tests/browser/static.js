@@ -38,6 +38,8 @@ const server = http.createServer((req, res) => {
     check(`${label}: evidence and explanation`, (await text('#detail-sentence')) === 'Available 2 hours after decision.' && (await text('#detail-why')).length > 20);
     check(`${label}: report download is the engine output`, (await exported('#download-json')).body === read('examples/expected-report.json'));
     check(`${label}: findings download is the engine output`, (await exported('#download-csv')).body === read('examples/expected-findings.csv'));
+    const memo = await download(page, '#memo');
+    check(`${label}: evidence memo is the engine output`, memo.body === read('examples/evidence-memo.html'));
     const input = await exported('#download-input');
     check(`${label}: sample input download`, input.name === 'energy_features.csv' && input.body === read('examples/energy_features.csv'));
     await page.click('#change');

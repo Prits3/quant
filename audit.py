@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
 MAX_ROWS = 100000
 MAX_CSV_BYTES = 10 * 1024 * 1024
@@ -273,19 +273,24 @@ def main(argv=None):
     p.add_argument('--safety-seconds', default=0, help='required lead before decision (default: 0)')
     p.add_argument('--output', type=Path, help='write the JSON report here instead of stdout')
     p.add_argument('--csv-output', type=Path, help='also write the findings as CSV')
+    p.add_argument('--memo-output', type=Path, help='also write a shareable evidence memo (HTML)')
     args = p.parse_args(argv)
     try:
-        for target in (args.output, args.csv_output):
+        for target in (args.output, args.csv_output, args.memo_output):
             if target and target.exists() and target.samefile(args.csv):
                 raise ValueError('An output path points at the input file; refusing to overwrite it.')
         with args.csv.open('rb') as handle:
             raw = handle.read(MAX_CSV_BYTES + 4)
         if len(raw) > MAX_CSV_BYTES + 3:
             raise ValueError(f'CSV is larger than {MAX_CSV_BYTES // (1024 * 1024)} MB.')
-        report = audit(raw.decode('utf-8-sig'), args.max_age_hours, args.safety_seconds, args.csv.name)
+        source = raw.decode('utf-8-sig')
+        report = audit(source, args.max_age_hours, args.safety_seconds, args.csv.name)
         result = json.dumps(report, indent=2)
         if args.csv_output:
             args.csv_output.write_text(findings_csv(report), encoding='utf-8', newline='')
+        if args.memo_output:
+            from memo import build_memo
+            args.memo_output.write_text(build_memo(report, source), encoding='utf-8', newline='')
         if args.output:
             args.output.write_text(result + '\n', encoding='utf-8')
         else:

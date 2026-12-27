@@ -48,6 +48,16 @@ ant auth login     # or set ANTHROPIC_API_KEY
 
 `--fixture-agents` runs **scripted stand-ins with no AI**, clearly labelled, for demonstrations without a credential. Runs are kept in memory and lost on restart. The static sample demo has no agents.
 
+## Evidence memo
+
+**Evidence memo** in the toolbar downloads one self-contained page to share: which inputs arrived too late, which could not be verified, what to check before relying on the result, what would change that conclusion, the assumptions and the missing information. Statements about the data link to the rows, which are reproduced after the first page. It is written by fixed rules from the audit, not by AI. See [the sample memo](examples/evidence-memo.html) (download it, then open in a browser).
+
+The memo can only speak for the timestamps you supply. It does not know what was decided or why. It contains rows from your file, so share it only with people who may see them.
+
+```bash
+python3 audit.py examples/energy_features.csv --memo-output memo.html --output report.json
+```
+
 ## The screen
 
 One workspace: a dataset toolbar (**Change dataset**, **Settings**, **Run audit**, **Export**), a workflow strip (*Load → Validate → Audit → Review → Export*), a row summary and the findings table. Selecting a finding opens its timestamps, explanation and source row beside the table. **Agent review** and **Reports** are separate views; **Help** holds the examples and limits. A completed step means processing finished, not that the data passed.
@@ -61,7 +71,7 @@ One workspace: a dataset toolbar (**Change dataset**, **Settings**, **Run audit*
 3. Read why it matters, what record to check and what is still unknown.
 4. Select the others: unknown availability, a 74-hour-old forecast, a feature selected twice.
 5. In **Settings** set the buffer to `5`, then **Run audit**: a price that arrived 2 seconds before the decision is flagged too.
-6. **Export** the findings CSV or the full JSON report.
+6. Download the **Evidence memo** to share, or **Export** the findings CSV and JSON report.
 
 ## Samples and reports (synthetic)
 

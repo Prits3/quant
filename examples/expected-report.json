@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "dataset": "energy_features.csv",
   "outcome": "issues_detected",
   "rows": 8,

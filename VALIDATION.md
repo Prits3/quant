@@ -1,14 +1,14 @@
-# Verification of 0.5.0
+# Verification of 0.6.0
 
 Run on 27 December 2026 on macOS. All audit data was synthetic.
 
 ## Automated tests (no model calls)
 
-68 tests passed (Python 3.15). Agent cases: deliberate leakage, clean data, missing metadata, fabricated citations, overclaiming, disagreement, provider failure and retry, cancellation, a silent model, budget refusal, tool limits, parallel specialists, reviewer ordering, consent and origin checks.
+73 tests passed (Python 3.15), including memo tests for linked statements, escaping of uploaded text and bounded size on large files. Agent cases: deliberate leakage, clean data, missing metadata, fabricated citations, overclaiming, disagreement, provider failure and retry, cancellation, a silent model, budget refusal, tool limits, parallel specialists, reviewer ordering, consent and origin checks.
 
 ## Browser checks (scripted agents)
 
-Google Chrome 159, headless. Local app: 80 passed, including upload, sample, rerun, every export, finding selection, the drawer, agent start, failure, retry and cancel, the sample fitting at 1440×900, and a 375 px width. Static demo: 34 passed.
+Google Chrome 159, headless. Local app: 81 passed, including upload, sample, rerun, every export, finding selection, the drawer, agent start, failure, retry and cancel, the sample fitting at 1440×900, and a 375 px width. Static demo: 36 passed. The sample memo prints as one page of summary plus one page of rows (Chrome, A4).
 
 Screenshots inspected by eye: initial screen, completed sample with evidence open, running and completed live agent review, reports, narrow layout.
 
@@ -18,6 +18,7 @@ One run of the 8-row sample through the redesigned screen: all five agents compl
 
 ## Not verified
 
+- Whether readers find the memo useful or clear; no one outside the build has read it.
 - A live provider failure or a live disagreement (both are covered only with stand-ins).
 - Whether agent claims help a researcher find real problems.
 - CI and Pages workflows have never run; nothing is pushed or deployed.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 2026-12-27
+
+- Evidence memo: a shareable HTML page answering why the historical result should or should not be trusted, with each statement linked to the rows behind it. Toolbar button, `--memo-output` on the command line, and precomputed in the static demo.
+- Fixed: a long filename could push **Export** to where its menu opened off-screen.
+
 ## 0.5.0 — 2026-12-27
 
 - New layout: top bar, sidebar, dataset toolbar, workflow strip, findings table and a closable evidence drawer. Examples, limits and privacy notes moved into Help.

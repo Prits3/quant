@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from audit import audit, findings_csv  # noqa: E402
+from memo import build_memo  # noqa: E402
 
 SAMPLES = ('energy_features.csv', 'clean_features.csv')
 MARKER = "<script>\n'use strict';"
@@ -25,7 +26,7 @@ def build():
         source = read(f'examples/{name}')
         report = audit(source, dataset=name)
         samples[name] = {'input': source, 'json': json.dumps(report, indent=2) + '\n',
-                         'csv': findings_csv(report)}
+                         'csv': findings_csv(report), 'memo': build_memo(report, source)}
     data = {'samples': samples, 'template': read('examples/template.csv')}
     page = read('index.html')
     if page.count(MARKER) != 1:

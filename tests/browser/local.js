@@ -102,6 +102,8 @@ function startServer(...extra) {
   check('showing count', (await text('#showing')) === 'Showing 4 of 4 findings');
   await page.screenshot({path: `${shots}/desktop-demo.png`});
 
+  const memo = await save(page, '#memo');
+  check('evidence memo downloads from the running app', memo.name === 'asof-evidence-memo.html' && memo.body.includes('Do not rely on this historical result yet.') && memo.body.includes('href="#row-3"'));
   let json = await download('#download-json');
   check('json download', json.name === 'asof-report.json' && JSON.stringify(JSON.parse(json.body)) === JSON.stringify(JSON.parse(read('examples/expected-report.json'))));
   let csv = await download('#download-csv');
