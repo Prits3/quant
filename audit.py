@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
 MAX_ROWS = 100000
 MAX_CSV_BYTES = 10 * 1024 * 1024

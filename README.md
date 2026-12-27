@@ -2,7 +2,7 @@
 
 A local tool that checks whether research inputs were available when a model made its decision.
 
-![The sample demo: a late revision is flagged, a forecast about later is allowed](docs/desktop.png)
+![The sample demo: the findings table with the evidence for row 3 open](docs/desktop.png)
 
 For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. The audit uses the Python 3.10+ standard library and plain HTML/CSS/JavaScript: nothing to install, no external services, no AI. An **optional** agent review adds Claude agents that examine the findings.
 
@@ -18,7 +18,7 @@ To look without installing anything, open [`site/index.html`](site/index.html) f
 
 ## Agent review (optional)
 
-![The agent board after a live run on synthetic data](docs/agents.png)
+![The agent map after a live run on synthetic data, with one agent's cited findings open](docs/agents.png)
 
 One-time setup, then start the app from the virtual environment:
 
@@ -28,7 +28,7 @@ ant auth login     # or set ANTHROPIC_API_KEY
 .venv/bin/python app.py
 ```
 
-`ant` is the [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). The startup line says whether agent review is on, and why if not. Run an audit, tick the consent box, then **Start agent review**.
+`ant` is the [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). The startup line says whether agent review is on, and why if not. Run an audit, open **Agent review**, tick the consent box, then **Start agent review**.
 
 | Agent | Role |
 |---|---|
@@ -48,20 +48,20 @@ ant auth login     # or set ANTHROPIC_API_KEY
 
 `--fixture-agents` runs **scripted stand-ins with no AI**, clearly labelled, for demonstrations without a credential. Runs are kept in memory and lost on restart. The static sample demo has no agents.
 
-## The workflow on screen
+## The screen
 
-*Load dataset → Validate input → Check availability → Review findings → Export evidence.* Each stage shows its status, real result and next action, and an activity list records what happened. A completed stage means processing finished, not that the data passed. Changing the file or a setting resets the stages that depend on it.
+One workspace: a dataset toolbar (**Change dataset**, **Settings**, **Run audit**, **Export**), a workflow strip (*Load → Validate → Audit → Review → Export*), a row summary and the findings table. Selecting a finding opens its timestamps, explanation and source row beside the table. **Agent review** and **Reports** are separate views; **Help** holds the examples and limits. A completed step means processing finished, not that the data passed.
 
-![Completed workflow with a selected finding](docs/workflow.png)
+![A completed audit of the sample file](docs/workflow.png)
 
 ## 60-second walkthrough
 
-1. Read the two timelines at the top: a figure that arrived at 12:00 for a 10:00 decision is flagged; a 09:00 forecast describing 16:00 is allowed.
-2. Click **Show the flagged evidence**: CSV row 3, both timestamps, and *Available 2 hours after decision*.
-3. Read **Explain this finding**: why it matters, what record to check, what is unknown.
-4. Select the other findings: unknown availability, a 74-hour-old forecast, a feature selected twice.
-5. Change the buffer to `5` and run again: a price that arrived 2 seconds before the decision is flagged too.
-6. Download the JSON report or findings CSV.
+1. Click **Explore sample**. It loads the synthetic file and audits it; no model is called.
+2. Select the first finding: CSV row 3, both timestamps, and *Available 2 hours after decision*.
+3. Read why it matters, what record to check and what is still unknown.
+4. Select the others: unknown availability, a 74-hour-old forecast, a feature selected twice.
+5. In **Settings** set the buffer to `5`, then **Run audit**: a price that arrived 2 seconds before the decision is flagged too.
+6. **Export** the findings CSV or the full JSON report.
 
 ## Samples and reports (synthetic)
 

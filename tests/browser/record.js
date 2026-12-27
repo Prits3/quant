@@ -12,9 +12,10 @@ const url = pathToFileURL(path.join(ROOT, 'site', 'index.html')).href;
 
 (async () => {
   const browser = await launch();
-  for (const [name, width, height] of [['desktop', 1280, 800], ['narrow', 390, 844]]) {
+  for (const [name, width, height] of [['desktop', 1440, 900], ['narrow', 390, 844]]) {
     const page = await browser.newPage({viewport: {width, height}});
     await page.goto(url);
+    if (name === 'desktop') await page.locator('#evidence tr').first().click();
     await page.screenshot({path: path.join(docs, `${name}.png`)});
     await page.close();
   }
@@ -39,18 +40,18 @@ const url = pathToFileURL(path.join(ROOT, 'site', 'index.html')).href;
     }, [text, target]);
     await page.waitForTimeout(seconds * 1000);
   };
-  await caption('Could your model actually have known this at the time? This demo uses synthetic data.', null, 6);
-  await caption('A decision is made at 10:00, but the revised figure only arrives at 12:00.', '#walkthrough', 7);
-  await caption('A forecast about 16:00 that arrived at 09:00 is fine. The future target time is not leakage.', null, 7);
-  await page.click('#evidence-button');
-  await caption('AsOf points to the exact CSV row, with both timestamps.', '#detail', 7);
-  await caption('It says why this matters, what record to check, and what is still unknown.', '#detail-why', 7);
-  await caption('Missing availability is reported as unknown, never as a pass.', '#results', 3);
+  await caption('Did your model\u2019s inputs arrive before its decisions? This demo uses synthetic data.', null, 7);
+  await caption('Each finding is one row where the answer is no, unknown, or worth checking.', '#table-wrap', 7);
+  await page.locator('#evidence tr').first().click();
+  await caption('Decision at 10:00, revised figure available at 12:00. The exact CSV row, with both timestamps.', null, 9);
+  await caption('It says why this matters, what record to check, and what is still unknown.', '#detail-why', 8);
   await page.locator('#evidence tr').nth(1).click();
-  await caption('Missing availability is reported as unknown, never as a pass.', '#detail', 5);
-  await page.click('#clean');
-  await caption('The clean sample: no listed issue detected. That is not a certification.', '#results', 6);
-  await caption('To audit your own CSV, run AsOf locally: python3 app.py', '#run-locally', 6);
+  await caption('Missing availability is reported as unknown, never as a pass.', null, 8);
+  await page.click('#drawer-close');
+  await page.click('#change'); await page.click('#clean-pick');
+  await caption('The clean sample: no listed issue detected. That is not a certification.', null, 7);
+  await page.click('#help-button');
+  await caption('Help has the limits, and how to run AsOf on your own CSV.', null, 6);
   const seconds = Math.round((Date.now() - started) / 1000);
   const video = page.video();
   await context.close();

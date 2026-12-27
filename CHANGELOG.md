@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-27
+
+- New layout: top bar, sidebar, dataset toolbar, workflow strip, findings table and a closable evidence drawer. Examples, limits and privacy notes moved into Help.
+- **Explore sample** loads and audits in one step.
+- Agent review has its own view with a dependency map; each agent opens its output, cited findings and events. Final reports are under Reports.
+- Choosing a new dataset now clears the old results (a settings change still marks them outdated) and clears the approval to send data.
+- A file that cannot be read leaves the current dataset in place.
+- Audit checks and agent behaviour are unchanged.
+
 ## 0.4.0 — 2026-12-27
 
 - Optional agent review: three Claude specialists and an independent reviewer, coordinated and fact-checked by code.

@@ -20,7 +20,7 @@ function startServer(...extra) {
   process.on('exit', () => child.kill());
   const browser = await launch();
   console.log('Browser', browser.version());
-  const page = await browser.newPage({viewport: {width: 1366, height: 900}, acceptDownloads: true});
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, acceptDownloads: true});
   const consoleErrors = [], badResponses = [], external = [];
   page.on('console', m => { if (m.type()==='error' || m.type()==='warning') consoleErrors.push(m.text()); });
   page.on('pageerror', e => consoleErrors.push('pageerror ' + e.message));
@@ -28,46 +28,84 @@ function startServer(...extra) {
   await page.goto(base);
   const text = s => page.locator(s).innerText();
   const visible = s => page.locator(s).isVisible();
-  const run = async () => { await page.click('#run'); await page.waitForFunction(() => !document.querySelector('#status').textContent.startsWith('Running')); };
-  const download = selector => save(page, selector);
-
-  check('walkthrough is visible first', await visible('.guide') && await page.locator('.case').count() === 2);
+  const idle = () => page.waitForFunction(() => !['Auditing…', 'Reading file…'].includes(document.querySelector('#run-status').textContent));
+  const run = async () => { await page.click('#run'); await idle(); };
+  const EXPORTS = ['#download-json', '#download-csv', '#export-md', '#export-run'];
+  const download = async selector => {
+    if (EXPORTS.includes(selector)) await page.click('#export-button');
+    return save(page, selector);
+  };
+  const setting = async (id, value) => {
+    if (!(await visible('#settings'))) await page.click('#settings-button');
+    await page.fill(id, value);
+  };
+  const sample = async () => {
+    if (!(await visible('#upload'))) await page.click('#change');
+    await page.click('#demo');
+    await page.waitForSelector('#evidence tr'); await idle();
+  };
   const stages = async () => (await page.locator('.stage').evaluateAll(n => n.map(x => ['not_started','running','complete','review','failed','skipped'].find(c => x.classList.contains(c))))).join();
-  check('workflow starts not started', await stages() === 'not_started,not_started,not_started,not_started,not_started' && (await text('#stage-detail')).includes('load a sample'));
-  check('AI involvement stated', (await text('main')).includes('AI is used only if you start the agent review'));
-  check('agent review waits for an audit', await page.isDisabled('#swarm-start') && (await text('#swarm-state')).includes('Run the audit first'));
-  await page.click('#evidence-button'); await page.waitForSelector('#evidence tr');
+  const openStage = async id => {
+    if (await page.getAttribute(`#stage-${id}`, 'aria-expanded') !== 'true') await page.click(`#stage-${id}`);
+  };
+
+  check('initial screen is one upload area', await visible('#upload') && await visible('#choose') && await visible('#demo') && !(await visible('#toolbar')) && !(await visible('#stages')) && !(await visible('#results')) && !(await visible('#drawer')));
+  check('one-line intro', (await text('#upload')).includes('Check whether your model’s inputs arrived before its decisions.'));
+  check('format help is collapsed until opened', !(await visible('#template')));
+  await page.click('#upload summary');
+  const tpl = await download('#template');
+  check('template download', tpl.body.trim() === 'decision_id,asset,feature,decision_time,available_time');
+  await page.screenshot({path: `${shots}/desktop-start.png`});
+  await page.click('#help-button');
+  check('help holds examples, limits and AI statement', await page.locator('#help .case').count() === 2 && (await text('#help')).includes('AI is used only if you start the agent review') && (await text('#help')).includes('cannot show that they are true'));
+  await page.keyboard.press('Escape');
+  check('help closes', !(await visible('#help')));
+
+  await page.click('#demo'); await page.waitForSelector('#evidence tr'); await idle();
+  check('explore sample loads and audits in one action', await text('#outcome-title') === 'Issues detected' && !(await visible('#upload')) && (await text('#rowcount')) === '8 rows');
+  check('no drawer until a finding is selected', !(await visible('#drawer')));
+  const fold = await page.evaluate(() => ({bottom: document.querySelector('#evidence tr:last-child').getBoundingClientRect().bottom, height: innerHeight, page: document.documentElement.scrollHeight}));
+  check('1440x900: all sample findings are above the fold', fold.bottom < fold.height - 30 && fold.page <= fold.height, JSON.stringify(fold));
+  check('agents are not started by the sample', (await (await fetch(`${base}/agents/config`)).json()).available && (await text('#nav-badge')) === '');
   check('workflow after audit: findings need review', await stages() === 'complete,complete,complete,review,not_started', await stages());
-  check('review stage is current with first evidence', (await text('[aria-current=step]')).includes('Review findings') && (await text('#stage-detail')).includes('Start here: CSV row 3'));
-  await page.click('#stage-check');
-  check('check stage lists checks actually run', (await text('#stage-detail')).includes('Arrived after the decision: 1') && (await text('#stage-detail')).includes('off (buffer is 0)') && (await text('#stage-detail')).includes('7 of 8 rows'));
-  await page.click('#stage-load');
+  await openStage('review');
+  check('review stage is current with first evidence', (await text('[aria-current=step]')).includes('Review') && (await text('#stage-detail')).includes('Start here: CSV row 3'));
+  await openStage('check');
+  check('audit stage lists checks actually run', (await text('#stage-detail')).includes('Arrived after the decision: 1') && (await text('#stage-detail')).includes('off (buffer is 0)') && (await text('#stage-detail')).includes('7 of 8 rows'));
+  await openStage('load');
   check('load stage shows file, size, source', (await text('#stage-detail')).includes('energy_features.csv') && (await text('#stage-detail')).includes('Size:') && (await text('#stage-detail')).includes('synthetic'));
+  await page.click('#stage-load');
+  check('stage details close again', !(await visible('#stage-detail')));
+  await page.click('#activity-drawer > summary');
   const activity = await text('#activity');
   check('activity records real events without values', ['Sample dataset selected', 'Audit started', 'Required columns verified', 'Audit completed: 4 rows require review'].every(x => activity.includes(x)) && !activity.includes('DE_POWER'), activity);
-  check('walkthrough button shows the evidence', (await text('#detail-sentence')) === 'Available 2 hours after decision.');
-  check('explanation has why, verify and unknown', (await text('#detail-why')).includes('information it did not have') && (await text('#detail-verify')).includes('ingestion') && (await text('#detail-unknown')).length > 20);
-  await page.reload();
-  await run();
-  check('no dataset shows file error', (await text('#file-error')).includes('Choose a CSV'));
-  await page.screenshot({path: `${shots}/desktop-start.png`});
+  await page.click('#activity-drawer > summary');
+  await openStage('review');
+  await page.click('#stage-detail button');
+  check('show first finding opens the drawer', await visible('#drawer') && (await text('#detail-sentence')) === 'Available 2 hours after decision.' && (await text('#drawer-title')) === 'CSV row 3');
+  check('drawer has timestamps, explanation and source row', (await text('#timeline')).includes('2026-01-02T12:00:00Z') && (await text('#detail-why')).includes('information it did not have') && (await text('#detail-verify')).includes('ingestion') && (await text('#detail-unknown')).length > 20 && (await text('#detail-list')).includes('Decision ID'));
+  await page.screenshot({path: `${shots}/desktop-evidence.png`});
+  await page.click('#drawer-close');
+  check('drawer closes', !(await visible('#drawer')) && await page.locator('#evidence tr.selected').count() === 0);
+  await page.locator('#evidence tr').first().click();
+  await page.keyboard.press('Escape');
+  check('escape closes the drawer', !(await visible('#drawer')));
+  await page.click('#help-button'); await page.keyboard.press('Escape');
 
-  await page.click('#demo'); await page.waitForFunction(() => document.querySelector('#filename').textContent.includes('energy'));
+  await page.reload();
+  check('reload returns to the upload screen', await visible('#upload'));
+  await sample();
   check('demo labelled synthetic', await visible('#synthetic'));
   await run();
-  check('demo outcome', await text('#outcome-title') === 'Issues detected');
-  check('demo rows parsed', (await text('#parsed')) === '8 rows parsed');
+  check('rerun keeps the outcome', await text('#outcome-title') === 'Issues detected');
   check('demo 4 findings', await page.locator('#evidence tr').count() === 4);
-  check('first finding auto-explained', (await text('#detail-sentence')) === 'Available 2 hours after decision.');
-  check('showing count', (await text('#showing')).startsWith('Showing 4 of 4 findings on 4 rows.'));
-  await page.screenshot({path: `${shots}/desktop-demo.png`, fullPage: true});
+  check('showing count', (await text('#showing')) === 'Showing 4 of 4 findings');
+  await page.screenshot({path: `${shots}/desktop-demo.png`});
 
   let json = await download('#download-json');
   check('json download', json.name === 'asof-report.json' && JSON.stringify(JSON.parse(json.body)) === JSON.stringify(JSON.parse(read('examples/expected-report.json'))));
   let csv = await download('#download-csv');
   check('csv download', csv.name === 'asof-findings.csv' && csv.body === read('examples/expected-findings.csv'));
-  const tpl = await download('#template');
-  check('template download', tpl.body.trim() === 'decision_id,asset,feature,decision_time,available_time');
 
   await page.fill('#search', 'load_fore');
   check('search', await page.locator('#evidence tr').count() === 1 && (await text('#showing')).includes('1 match'));
@@ -76,6 +114,7 @@ function startServer(...extra) {
   check('no-match empty state', (await text('#empty')).startsWith('No matching findings'));
   await page.fill('#search', '');
   await page.selectOption('#type', 'DUPLICATE_SELECTION');
+  await page.locator('#evidence tr').first().click();
   check('type filter', await page.locator('#evidence tr').count() === 1 && (await text('#detail-sentence')).includes('CSV row 7'));
   await page.selectOption('#type', '');
 
@@ -84,62 +123,90 @@ function startServer(...extra) {
   check('keyboard selects finding', (await text('#detail-sentence')).startsWith('Cannot verify'));
 
   // Agent review with scripted agents: run, failure, retry, assessments, export, cancel, outdated.
+  await page.click('#nav-agents');
   check('fixture is labelled', (await text('#swarm-state')).includes('SCRIPTED FIXTURE mode: canned agent text, no AI'));
+  check('dependency map: coordinator, three specialists, reviewer, report', await page.locator('.node').count() === 6 && await page.locator('.level.three .node').count() === 3);
   await page.click('#swarm-start');
   await page.waitForSelector('[data-agent=inspector].running');
-  check('specialists run together while reviewer waits', await page.locator('.agent.running').count() === 4 && await page.locator('[data-agent=reviewer].waiting').count() === 1 && !(await page.isDisabled('#swarm-cancel')));
-  await page.waitForSelector('#final:not([hidden])', {timeout: 30000});
-  check('failed agent is shown and run is incomplete', await page.locator('[data-agent=leakage].failed').count() === 1 && (await text('#swarm-state')).includes('Incomplete') && (await text('#final-headline')).includes('incomplete'));
+  check('specialists run together while reviewer waits', await page.locator('.node.running').count() === 4 && await page.locator('[data-agent=reviewer].waiting').count() === 1 && !(await page.isDisabled('#swarm-cancel')));
+  check('current action is shown', (await text('#current-action')).includes('specialists reviewing 4 flagged rows'), await text('#current-action'));
+  await page.screenshot({path: `${shots}/desktop-agents-running.png`});
+  await page.waitForFunction(() => document.querySelector('#swarm-state').textContent && document.querySelector('#report-node:not(:disabled)'), null, {timeout: 30000});
+  check('failed agent is shown and run is incomplete', await page.locator('[data-agent=leakage].failed').count() === 1 && (await text('#current-action')).includes('incomplete'));
   await page.click('#swarm-retry');
-  await page.waitForFunction(() => document.querySelector('#swarm-state').textContent.includes('Completed'), null, {timeout: 30000});
-  check('retry completes every agent', await page.locator('.agent.completed').count() === 5);
+  await page.waitForFunction(() => document.querySelector('#current-action').textContent.startsWith('Review completed'), null, {timeout: 30000});
+  check('retry completes every agent', await page.locator('.node[data-agent].completed').count() === 5);
+  check('nodes show elapsed time', /Complete.* s$/.test(await text('[data-agent=inspector] .state')), await text('[data-agent=inspector] .state'));
+  await page.click('[data-agent=availability]');
+  check('agent node opens output and cited findings', await visible('#drawer') && (await text('#agent-detail')).includes('Scripted availability summary.') && (await text('#agent-detail')).includes('Cited findings') && (await text('#agent-detail')).includes('Events'));
+  await page.screenshot({path: `${shots}/desktop-agents-done.png`});
+  await page.locator('#agent-detail button.link').first().click();
+  check('cited finding opens its evidence', await visible('#results') && await visible('#drawer') && (await text('#drawer-title')).startsWith('CSV row'));
+  await page.click('#nav-reports');
   check('final report lists engine results', (await page.locator('#final-rows tr').count()) === 4 && (await text('#final-rows')).includes('Confirmed violation'));
+  check('reports view shows the audit record', (await text('#audit-report')).includes('energy_features.csv') && await page.locator('#checks-rows tr').count() > 5);
+  await page.screenshot({path: `${shots}/desktop-reports.png`, fullPage: true});
   await page.locator('#final-rows button').first().click();
   check('finding shows each reviewer assessment', (await text('#assessments')).includes('SCRIPTED FIXTURE') && (await text('#assessments')).includes('Independent reviewer: supported'));
   check('markdown report export', (await download('#export-md')).body.includes('SCRIPTED FIXTURE - no AI was used'));
   check('json report export', JSON.parse((await download('#export-run')).body).engine_report.rows === 8);
+  await page.click('#nav-agents');
   await page.click('#swarm-start');
   await page.waitForSelector('[data-agent=inspector].running');
   await page.click('#swarm-cancel');
-  await page.waitForFunction(() => document.querySelector('#swarm-state').textContent.includes('Cancelled'));
-  check('cancel stops the agents', await page.locator('.agent.cancelled').count() === 4 && !(await page.isDisabled('#swarm-retry')));
+  await page.waitForFunction(() => document.querySelector('#current-action').textContent.startsWith('Review cancelled'));
+  check('cancel stops the agents', await page.locator('.node.cancelled').count() === 4 && !(await page.isDisabled('#swarm-retry')));
 
-  await page.fill('#buffer', '5');
-  check('settings change clears the agent review', (await text('#swarm-state')).includes('cleared') && !(await visible('#final')) && await page.isDisabled('#swarm-start'));
-  check('settings change marks outdated', await visible('#outdated') && await page.isDisabled('#download-json') && await page.isDisabled('#download-csv'));
-  check('settings change resets dependent stages only', await stages() === 'complete,complete,not_started,not_started,not_started' && (await text('#stage-detail')).includes('outdated'), await stages());
+  await setting('#buffer', '5');
+  check('settings change clears the agent review', (await text('#swarm-state')).includes('cleared') && await page.isDisabled('#swarm-start') && await page.locator('#report-node:disabled').count() === 1);
+  await page.click('#nav-workspace');
+  check('settings change marks outdated', await visible('#outdated') && await page.isDisabled('#export-button') && await page.isDisabled('#download-json') && await page.isDisabled('#download-csv'));
+  check('settings change resets dependent stages only', await stages() === 'complete,complete,not_started,not_started,not_started' && (await text('#run-status')) === 'Results outdated', await stages());
   await run();
-  check('rerun uses new buffer', (await text('#run-meta')).includes('Availability buffer: 5 s') && await page.locator('#evidence tr').count() === 5 && !(await visible('#outdated')));
+  check('rerun uses new buffer', (await text('#run-meta')).includes('buffer 5 s') && await page.locator('#evidence tr').count() === 5 && !(await visible('#outdated')));
   check('rerun export settings', JSON.parse((await download('#download-json')).body).settings.safety_seconds === 5);
 
-  await page.fill('#buffer', '');
+  await setting('#buffer', '');
   await run();
-  check('empty buffer is an error, not zero', (await text('#buffer-error')).length > 0 && await visible('#outdated'));
-  await page.fill('#buffer', '0'); await page.fill('#age', 'abc'); await run();
-  check('bad age error beside control, input kept', (await text('#age-error')).length > 0 && await page.inputValue('#age') === 'abc');
-  await page.fill('#age', '24');
+  check('empty buffer is an error, not zero', await visible('#buffer-error') && await visible('#outdated'));
+  await setting('#buffer', '0'); await setting('#age', 'abc'); await run();
+  check('bad age error beside control, input kept', await visible('#age-error') && await page.inputValue('#age') === 'abc');
+  await setting('#age', '24');
+  await page.keyboard.press('Escape');
 
-  await page.click('#clean'); await page.waitForFunction(() => document.querySelector('#filename').textContent.includes('clean'));
-  check('dataset change marks outdated', await visible('#outdated'));
-  check('dataset change resets validation too', await stages() === 'complete,not_started,not_started,not_started,not_started', await stages());
-  await run();
-  check('clean outcome', await text('#outcome-title') === 'No listed issue detected' && (await text('#empty')) === 'No findings detected by these checks.' && !(await visible('#detail')));
-  await page.screenshot({path: `${shots}/desktop-clean.png`, fullPage: true});
+  await page.click('#change');
+  check('change dataset shows the upload area with a way back', await visible('#upload') && await visible('#upload-back'));
+  await page.click('#upload-back');
+  check('back keeps the current results', await visible('#results'));
+  await page.click('#help-button'); await page.click('#clean');
+  await page.waitForFunction(() => document.querySelector('#outcome-title').textContent.startsWith('No listed')); await idle();
+  check('clean outcome', (await text('#empty')) === 'No findings detected by these checks.' && !(await visible('#drawer')) && (await text('#stage-review')).includes('Nothing flagged'));
+  await page.screenshot({path: `${shots}/desktop-clean.png`});
 
-  const up = async (name, buffer) => { await page.setInputFiles('#file', {name, mimeType: 'text/csv', buffer: Buffer.from(buffer)}); await page.waitForFunction(() => !document.querySelector('#run').disabled); };
+  const up = async (name, buffer) => {
+    if (!(await visible('#upload'))) await page.click('#change');
+    await page.setInputFiles('#file', {name, mimeType: 'text/csv', buffer: Buffer.from(buffer)});
+    await page.waitForFunction(() => document.querySelector('#run-status').textContent !== 'Reading file…' && !document.querySelector('#file').value);
+  };
   const H = 'decision_id,asset,feature,decision_time,available_time\n';
+  await page.evaluate(() => { document.querySelector('#consent').checked = true; });
+  await up('new.csv', H + 'd1,A,f,2026-01-02T10:00:00Z,\n');
+  check('a new dataset clears the approval to send data', !(await page.isChecked('#consent')));
+  check('new dataset clears old results and waits for Run audit', !(await visible('#results')) && await visible('#ready') && await page.isDisabled('#export-button') && await stages() === 'complete,not_started,not_started,not_started,not_started', await stages());
   await up('unknown.csv', H + 'd1,A,f,2026-01-02T10:00:00Z,\n'); await run();
   check('unknown metadata stage is not a pass', await stages() === 'complete,complete,complete,review,not_started' && (await page.getAttribute('#stage-review', 'class')).includes('unknown'), await stages());
   await download('#download-csv'); await page.waitForFunction(() => document.querySelector('#stage-export').classList.contains('complete'));
-  check('export is logged and completes the stage', (await text('#activity')).includes('CSV download started'));
+  check('export is logged and completes the stage', (await page.textContent('#activity')).includes('CSV download started'));
   check('unknown-only outcome', await text('#outcome-title') === 'Insufficient metadata to assess' && !(await visible('#synthetic')));
   const xss = '<img src=x onerror="window.pwned=1">';
   await up(xss.replace(/"/g, "'") + '.csv', H + `"=1+1","${xss.replace(/"/g,'""')}",<script>window.pwned=2</script>,2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`); await run();
-  check('uploaded text renders as text', await page.evaluate(() => window.pwned) === undefined && await page.locator('main img, main script').count() === 0 && (await text('#evidence')).includes('<img src=x'));
+  await page.locator('#evidence tr').first().click();
+  check('uploaded text renders as text', await page.evaluate(() => window.pwned) === undefined && await page.locator('main img, main script, #drawer img, #drawer script, .topbar img').count() === 0 && (await text('#evidence')).includes('<img src=x'));
   check('upload csv formula escaped', (await download('#download-csv')).body.includes(`"'=1+1"`));
 
   await up('empty.csv', ''); await run();
   check('empty file error', (await text('#file-error')).includes('Missing columns'));
+  await openStage('validate');
   check('failed validation stops dependent stages', await stages() === 'complete,failed,skipped,skipped,skipped' && (await text('#stage-detail')).includes('No rows were audited') && !(await visible('#results')), await stages());
   await up('header.csv', H); await run();
   check('header-only error', (await text('#file-error')).includes('no data rows'));
@@ -147,7 +214,7 @@ function startServer(...extra) {
   check('broken quoting error', (await text('#file-error')).includes('unbalanced quotes'));
   await up('latin.csv', Buffer.from([0x61, 0xff, 0x62]));
   check('non-UTF-8 error', (await text('#file-error')).includes('UTF-8'));
-  check('unreadable file fails the load stage', await stages() === 'failed,skipped,skipped,skipped,skipped', await stages());
+  check('unreadable file keeps the previous dataset', await visible('#upload') && (await text('#top-dataset')) === 'quote.csv');
 
   let many = H; for (let i = 0; i < 700; i++) many += `d${i},A,feature_with_a_long_name_${i},2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`;
   await up('many.csv', many); await run();
@@ -157,11 +224,19 @@ function startServer(...extra) {
   check('sticky header', sticky < 3, sticky);
 
   await page.setViewportSize({width: 375, height: 780});
-  await page.click('#demo'); await page.waitForFunction(() => document.querySelector('#filename').textContent.includes('energy')); await run();
+  await sample();
   const m = await page.evaluate(() => ({page: document.documentElement.scrollWidth, view: innerWidth, sw: document.querySelector('#table-wrap').scrollWidth, cw: document.querySelector('#table-wrap').clientWidth}));
   check('mobile: no page overflow', m.page <= m.view, JSON.stringify(m));
   check('mobile: table scrolls', m.sw > m.cw, JSON.stringify(m));
-  await page.screenshot({path: `${shots}/mobile-demo.png`, fullPage: true});
+  check('mobile: navigation collapsed', !(await visible('#nav-agents')) && await visible('#nav-toggle'));
+  await page.screenshot({path: `${shots}/mobile-demo.png`});
+  await page.locator('#evidence tr').first().click();
+  const sheet = await page.locator('#drawer').boundingBox();
+  check('mobile: evidence opens as a sheet', sheet.width === 375 && sheet.y > 100 && sheet.y + sheet.height <= 781, JSON.stringify(sheet));
+  await page.screenshot({path: `${shots}/mobile-evidence.png`});
+  await page.click('#drawer-close');
+  await page.click('#nav-toggle'); await page.click('#nav-agents');
+  check('mobile: agent view fits', await visible('#board') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   check('no console errors or warnings (excluding expected 400s)', consoleErrors.filter(e => !/status of 400/.test(e)).length === 0, consoleErrors.join(' | '));
   check('no external requests', external.length === 0, external.join());
   await browser.close();
