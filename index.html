@@ -62,7 +62,8 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto;padding
 .upload details p{margin-top:6px}
 
 #toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px;border-bottom:1px solid var(--line);padding:8px 0;flex:none}
-#filename{font-weight:650;min-width:0;overflow-wrap:anywhere}
+#filename{font-weight:650;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .menu{position:relative}
 .pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--raised);border:1px solid var(--edge);border-radius:6px;padding:12px;box-shadow:0 10px 30px #0008}
 #settings{width:320px}
@@ -243,7 +244,7 @@ td button,button.link{min-height:0}
 
 <div id="toolbar" hidden>
   <span id="filename"></span><span id="rowcount" class="note"></span><span id="synthetic" class="tag" hidden>Synthetic</span>
-  <span class="spacer"></span>
+  <div class="actions">
   <button id="change" type="button">Change dataset</button>
   <div class="menu local-only">
     <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
@@ -263,6 +264,7 @@ td button,button.link{min-height:0}
     </form>
   </div>
   <button id="run" class="primary local-only" type="submit" form="settings">Run audit</button>
+  <button id="memo" type="button" disabled>Evidence memo</button>
   <div class="menu">
     <button id="export-button" type="button" aria-expanded="false" aria-controls="export-menu" disabled>Export ▾</button>
     <div id="export-menu" class="pop" hidden>
@@ -272,6 +274,7 @@ td button,button.link{min-height:0}
       <button id="export-run" type="button" hidden>Agent review report (JSON)</button>
       <button id="download-input" class="demo-only" type="button">Sample input (CSV)</button>
     </div>
+  </div>
   </div>
 </div>
 
@@ -343,7 +346,7 @@ td button,button.link{min-height:0}
     <h2>Audit report</h2>
     <p id="report-meta" class="note"></p>
     <table id="checks-table"><thead><tr><th scope="col">Check run</th><th scope="col">Findings</th></tr></thead><tbody id="checks-rows"></tbody></table>
-    <p class="note">Download from Export in the toolbar. A report covers what these checks can see; Help lists the limits.</p>
+    <p class="note">To share this result, use Evidence memo in the toolbar; data files are under Export. A report covers what these checks can see; Help lists the limits.</p>
   </div>
   <div id="final" class="card" hidden>
     <h2>Agent review report</h2>
@@ -461,7 +464,7 @@ function clearErrors(...ids) {
 function syncButtons() {
   $('run').disabled = running || loading;
   const outdated = !$('outdated').hidden;
-  $('download-json').disabled = $('download-csv').disabled = $('export-button').disabled = !result || outdated;
+  $('download-json').disabled = $('download-csv').disabled = $('export-button').disabled = $('memo').disabled = !result || outdated;
   drawShell();
   drawWorkflow();
   drawSwarmControls();
@@ -749,7 +752,7 @@ function drawShell() {
   for (const [id, name] of [['nav-workspace', 'workspace'], ['nav-agents', 'agents'], ['nav-reports', 'reports']]) {
     if (view === name) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
-  $('top-dataset').textContent = $('filename').textContent = dataset ? dataset.name : '';
+  $('top-dataset').textContent = $('filename').textContent = $('filename').title = dataset ? dataset.name : '';
   $('synthetic').hidden = !dataset?.synthetic;
   const size = dataset ? dataset.size ?? new Blob([dataset.csv]).size : 0;
   $('rowcount').textContent = result && result.data === dataset ? plural(result.report.rows, 'row') : dataset ? `${(size / 1024).toFixed(1)} KB` : '';
@@ -1252,6 +1255,19 @@ $('download-csv').onclick = async () => {
     }
     if (started === version) { save('asof-findings.csv', 'text/csv;charset=utf-8', text); downloaded('CSV'); }
   } catch { showError('general', 'Could not export the CSV. Check that app.py is still running.'); }
+};
+$('memo').onclick = async () => {
+  clearErrors('general');
+  const current = result, started = version;
+  try {
+    let text = current.stored?.memo;
+    if (text === undefined) {
+      const response = await post('/memo', current.request);
+      if (!response.ok) throw Error();
+      text = await response.text();
+    }
+    if (started === version) { save('asof-evidence-memo.html', 'text/html;charset=utf-8', text); downloaded('Evidence memo'); }
+  } catch { showError('general', 'Could not create the memo. Check that app.py is still running.'); }
 };
 $('download-input').onclick = () => save(dataset.name, 'text/csv;charset=utf-8', dataset.csv);
 $('template').onclick = async () => {
