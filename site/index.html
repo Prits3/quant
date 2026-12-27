@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsOf — Research Data Audit</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0b1120;--panel:#111b2d;--line:#293852;--text:#e5edf7;--muted:#a6bad1;--teal:#4fc3a8;--red:#ff9c9c;--amber:#eebc6b;--blue:#a5bfe0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font:15px/1.5 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+.app{max-width:1240px;margin:auto;padding:0 24px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:16px}
+h1{font-size:17px;margin:0;font-weight:650}
+h1 span{color:var(--teal)}
+h2{font-size:15px;margin:0 0 10px}
+.tag{font-size:12px;border:1px solid #40516c;border-radius:4px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid #40516c;border-radius:4px;padding:6px 10px;min-height:34px;max-width:100%}
+button{cursor:pointer;background:#1d2c45}
+button.primary{background:var(--teal);border-color:var(--teal);color:#04241e;font-weight:650;padding:6px 22px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+label{font-weight:600;font-size:13px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.fields label{display:block;margin-bottom:4px}
+.fields input{width:120px;font-family:var(--mono)}
+.help{color:var(--muted);font-size:13px;margin:4px 0 0}
+.error{color:var(--red);font-size:13px;margin:4px 0 0}
+.error:empty{display:none}
+[aria-invalid=true]{border-color:var(--red)}
+.mono{font-family:var(--mono);font-size:13px}
+.note{color:var(--muted);font-size:13px}
+.outcome{border-left:4px solid var(--teal)}
+.outcome.issues_detected{border-left-color:var(--amber)}
+.outcome.violation{border-left-color:var(--red)}
+.outcome.insufficient_metadata{border-left-color:var(--blue)}
+.outcome h2{font-size:18px;margin-bottom:4px}
+.outcome p{margin:2px 0;overflow-wrap:anywhere}
+.stale-banner{border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:10px 14px;margin-bottom:14px}
+.outdated .dim{opacity:.45}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.metric b{display:block;font:650 24px var(--mono)}
+.metric span{font-size:12px;color:var(--muted)}
+.filters{margin-bottom:10px}
+.filters input{flex:1;min-width:200px}
+.type-filter{flex-wrap:nowrap;max-width:100%;min-width:0}
+.type-filter select{min-width:0}
+.scroll{overflow:auto;max-height:390px;border:1px solid var(--line);border-radius:4px}
+table{width:100%;min-width:980px;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:#17233a;color:var(--muted);font-weight:600;z-index:1}
+td{overflow-wrap:anywhere}
+td:nth-child(1){min-width:180px}
+td:nth-child(2){min-width:110px}
+td:nth-child(3){min-width:180px}
+td.time,td.num{white-space:nowrap;font-family:var(--mono);font-size:12px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#16223a}
+tbody tr.selected{background:#1d2d49;box-shadow:inset 3px 0 var(--teal)}
+td button{padding:2px 8px;min-height:26px;text-align:left;font-size:12px;font-weight:600;background:transparent}
+.timing_violation{color:var(--red)}
+.other_review{color:var(--amber)}
+.unassessable{color:var(--blue)}
+.sentence{font-size:17px;margin:4px 0 14px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 12px;margin:0 0 12px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.timeline{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 12px}
+.timeline li{border-top:3px solid #52678a;padding-top:6px;flex:1;min-width:210px}
+.timeline b{display:block;font-size:12px}
+details summary{cursor:pointer;font-weight:600}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.case{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:4px;padding:12px;min-width:0}
+.case.allowed{border-left-color:var(--teal)}
+.case h3{margin:0 0 8px;font-size:14px}
+.case ol{list-style:none;margin:0 0 8px;padding:0}
+.case li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;border-left:2px solid #52678a;padding:3px 0 3px 10px}
+.case li.decision{border-left-color:var(--text);font-weight:650}
+.case p{margin:0;font-size:13px;color:var(--muted)}
+.lede{margin:0;font-size:16px}
+.banner{border:1px solid var(--teal);border-radius:6px;padding:10px 14px;margin-bottom:14px}
+.banner code,pre{font-family:var(--mono);font-size:13px}
+pre{white-space:pre-wrap;background:var(--bg);padding:8px 10px;border-radius:4px;margin:8px 0}
+a{color:var(--teal)}
+h3.explain{font-size:13px;color:var(--muted);margin:12px 0 2px}
+.explain+p{margin:0;overflow-wrap:anywhere}
+@media(max-width:760px){.guide{grid-template-columns:1fr}.app{padding:0 12px 24px}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}button,input,select{min-height:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1><span>AsOf</span> / Research Data Audit</h1><span class="tag" id="mode">Local workspace</span></header>
+
+<main>
+<div class="banner demo-only" hidden><b>Interactive sample demo.</b> Precomputed results for two synthetic files. This page does not audit uploads. <a href="#run-locally">Run your own data locally</a>.</div>
+
+<details id="walkthrough" class="panel" open>
+  <summary>Could your model actually know that?</summary>
+  <p class="lede">AsOf checks whether research inputs were available when a model made its decision.</p>
+  <div class="guide">
+    <article class="case">
+      <h3 class="timing_violation">Flagged: the figure arrived too late</h3>
+      <ol>
+        <li><span class="mono">09:00</span><span>Time the generation figure describes</span></li>
+        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
+        <li><span class="mono">12:00</span><span>Revised figure becomes available</span></li>
+      </ol>
+      <p>Using it in a backtest hands the 10:00 decision information from two hours later.</p>
+    </article>
+    <article class="case allowed">
+      <h3>Allowed: a forecast about later</h3>
+      <ol>
+        <li><span class="mono">09:00</span><span>Wind forecast is published and available</span></li>
+        <li class="decision"><span class="mono">10:00</span><span>Model makes its decision</span></li>
+        <li><span class="mono">16:00</span><span>Time the forecast describes</span></li>
+      </ol>
+      <p>A future target time is not leakage by itself. What counts is when this version reached you.</p>
+    </article>
+  </div>
+  <p class="row"><button id="evidence-button" type="button">Show the flagged evidence</button><span class="note">Synthetic example, rows 3 and 2 of the sample file. Times are UTC, 2 January 2026.</span></p>
+</details>
+
+<section class="panel" aria-labelledby="dataset-title">
+  <h2 id="dataset-title">Dataset and audit settings</h2>
+  <div class="row">
+    <label for="file" class="local-only">CSV file</label>
+    <input id="file" class="local-only" type="file" accept=".csv,text/csv" aria-describedby="file-help file-error">
+    <button id="demo" type="button">Load sample</button>
+    <button id="clean" type="button">Load clean sample</button>
+    <button id="template" type="button">Download template</button>
+    <button id="download-input" class="demo-only" type="button" hidden>Download sample input (CSV)</button>
+  </div>
+  <p class="row"><span>Selected: <span id="filename" class="mono">none</span></span><span id="synthetic" class="tag" hidden>Synthetic</span><span id="parsed" class="note"></span></p>
+  <p id="file-help" class="help">One row per selected feature. Required columns: <span class="mono">decision_id, asset, feature, decision_time, available_time</span>. Timestamps need <span class="mono">Z</span> or an offset such as <span class="mono">+01:00</span>. <span class="mono">available_time</span> is when this exact version first reached your system, not the event or forecast target time. Leave it empty if unknown.</p>
+  <p id="file-error" class="error" role="alert"></p>
+  <p class="demo-only mono" hidden>Precomputed with: freshness threshold 24 h · availability buffer 0 s</p>
+  <form id="settings" class="local-only" novalidate>
+    <div class="fields">
+      <div>
+        <label for="age">Freshness threshold (hours)</label>
+        <input id="age" type="text" inputmode="decimal" value="24" aria-describedby="age-help age-error">
+        <p id="age-help" class="help">Flag if a version was available more than this long before the decision. Measures age since availability, not age of the observation.</p>
+        <p id="age-error" class="error" role="alert"></p>
+      </div>
+      <div>
+        <label for="buffer">Availability buffer (seconds)</label>
+        <input id="buffer" type="text" inputmode="decimal" value="0" aria-describedby="buffer-help buffer-error">
+        <p id="buffer-help" class="help">Required lead before the decision. At 0, arriving at the same instant is accepted.</p>
+        <p id="buffer-error" class="error" role="alert"></p>
+      </div>
+    </div>
+    <div class="row"><button id="run" class="primary" type="submit">Run audit</button><span id="status" role="status" class="note"></span></div>
+  </form>
+  <p id="general-error" class="error" role="alert"></p>
+  <p class="help">Checks supplied availability metadata. Does not verify provenance or certify a backtest.</p>
+</section>
+
+<section id="results" hidden aria-label="Audit results">
+  <div id="outdated" class="stale-banner" role="status" hidden>Results are outdated: the dataset or a setting changed. Run the audit again before exporting.</div>
+  <div class="dim">
+    <div id="outcome" class="panel outcome"><h2 id="outcome-title"></h2><p id="outcome-text"></p><p id="run-meta" class="mono"></p></div>
+    <div id="metrics" class="metrics"></div>
+    <p class="note">Counts are rows. The three finding categories can overlap, because one row may have several findings.</p>
+  </div>
+  <section class="panel">
+    <div class="row filters">
+      <h2 style="flex:1;margin:0">Findings</h2>
+      <button id="download-json" type="button">Download full report (JSON)</button>
+      <button id="download-csv" type="button">Download all findings (CSV)</button>
+    </div>
+    <div class="dim">
+      <div id="filters" class="row filters">
+        <input id="search" type="search" placeholder="Search asset, feature or decision ID" aria-label="Search asset, feature or decision ID">
+        <span class="row type-filter"><label for="type">Type</label><select id="type"></select></span>
+      </div>
+      <p id="showing" class="note" aria-live="polite"></p>
+      <div id="table-wrap" class="scroll" tabindex="0" role="region" aria-label="Findings table">
+        <table>
+          <thead><tr><th scope="col">Type</th><th scope="col">Asset</th><th scope="col">Feature</th><th scope="col">Decision time</th><th scope="col">Available time</th><th scope="col">Time difference</th><th scope="col">CSV row</th></tr></thead>
+          <tbody id="evidence"></tbody>
+        </table>
+      </div>
+      <p id="empty"></p>
+    </div>
+  </section>
+  <section id="detail" class="panel dim" aria-labelledby="detail-title" hidden>
+    <h2 id="detail-title">Explain this finding</h2>
+    <p class="note">Fixed rule-based text for each finding type. Not AI-generated.</p>
+    <h3 class="explain">What happened</h3>
+    <p id="detail-sentence" class="sentence"></p>
+    <h3 class="explain">Why it can distort a historical evaluation</h3>
+    <p id="detail-why"></p>
+    <h3 class="explain">Source record to verify</h3>
+    <p id="detail-verify"></p>
+    <h3 class="explain">What remains unknown</h3>
+    <p id="detail-unknown"></p>
+    <h3 class="explain">Evidence</h3>
+    <ol id="timeline" class="timeline" aria-label="Order of decision and availability, earliest first"></ol>
+    <dl id="detail-list"></dl>
+  </section>
+</section>
+
+<section id="run-locally" class="panel demo-only" hidden>
+  <h2>Run your own data locally</h2>
+  <p>Get the AsOf source or release ZIP, then from its folder (Python 3.10+, nothing to install):</p>
+  <pre>python3 app.py</pre>
+  <p>Open http://127.0.0.1:8765. Your files stay on your computer.</p>
+</section>
+
+<details class="panel"><summary>What this audit can and cannot establish</summary>
+  <p>It compares the timestamps you supply, row by row. It cannot show that they are true, find rows missing from your export, detect training leakage or survivorship bias, estimate profit, or certify a strategy. “No listed issue detected” means only that these checks found nothing. To use different freshness thresholds per feed, audit the feeds separately. Row numbers are the line in your CSV where the record starts (the header is line 1).</p>
+</details>
+</main>
+<p class="note demo-only" hidden>Static page with precomputed reports from the AsOf Python engine. Sample data is synthetic and says nothing about real trading performance.</p>
+<p class="note local-only">Runs on this computer. No external services, analytics or model calls. Sample data is synthetic and says nothing about real trading performance.</p>
+</div>
+
+<script src="demo-data.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LIMIT = 500, MAX_FILE = 10 * 1024 * 1024;
+const CATEGORY = {timing_violation: 'Timing violation', other_review: 'Review', unassessable: 'Cannot assess'};
+const DEMO = window.ASOF_DEMO || null;   // set only in the static sample demo
+let dataset = null;   // {name, csv, synthetic}
+let result = null;    // {report, request} for the displayed run
+let flat = [], selected = null;
+let loadSeq = 0, version = 0, running = false, loading = false;
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function showError(field, message) {
+  const id = ['age', 'buffer', 'file'].includes(field) ? field : 'general';
+  $(id + '-error').textContent = message;
+  if (id !== 'general') $(id).setAttribute('aria-invalid', 'true');
+}
+function clearErrors(...ids) {
+  for (const id of ids.length ? ids : ['age', 'buffer', 'file', 'general']) {
+    $(id + '-error').textContent = '';
+    if (id !== 'general') $(id).removeAttribute('aria-invalid');
+  }
+}
+function syncButtons() {
+  $('run').disabled = running || loading;
+  const outdated = !$('outdated').hidden;
+  $('download-json').disabled = $('download-csv').disabled = !result || outdated;
+}
+function invalidate() {
+  version++;
+  $('status').textContent = '';
+  $('parsed').textContent = '';
+  if (result) { $('outdated').hidden = false; $('results').classList.add('outdated'); }
+  syncButtons();
+}
+function setDataset(next) {
+  dataset = next;
+  $('filename').textContent = next ? next.name : 'none';
+  $('synthetic').hidden = !next?.synthetic;
+}
+async function load(source) {
+  const seq = ++loadSeq;
+  loading = true;
+  setDataset(null);
+  clearErrors('file', 'general');
+  invalidate();
+  try {
+    const next = await source();
+    if (seq === loadSeq) setDataset(next);
+  } catch (e) {
+    if (seq === loadSeq) showError('file', e.message);
+  } finally {
+    if (seq === loadSeq) { loading = false; syncButtons(); }
+  }
+}
+async function fetchText(path) {
+  let response;
+  try { response = await fetch(path); } catch { throw Error('Cannot reach AsOf. Is app.py still running?'); }
+  if (!response.ok) throw Error('Could not load the file from the local server.');
+  return response.text();
+}
+function sample(path, name) {
+  if (DEMO) return showSample(name);
+  $('file').value = '';
+  load(async () => ({name, csv: await fetchText(path), synthetic: true}));
+}
+function showSample(name) {
+  const stored = DEMO.samples[name];
+  setDataset({name, csv: stored.input, synthetic: true});
+  result = {report: JSON.parse(stored.json), stored};
+  render(dataset);
+  $('parsed').textContent = `${result.report.rows} rows`;
+  syncButtons();
+}
+$('demo').onclick = () => sample('/demo', 'energy_features.csv');
+$('clean').onclick = () => sample('/clean', 'clean_features.csv');
+$('evidence-button').onclick = async () => {
+  if (DEMO) showSample('energy_features.csv');
+  else {
+    $('file').value = ''; $('age').value = '24'; $('buffer').value = '0';
+    await load(async () => ({name: 'energy_features.csv', csv: await fetchText('/demo'), synthetic: true}));
+    if (dataset) await audit();
+  }
+  if (result && !$('detail').hidden) $('detail').scrollIntoView({block: 'start'});
+};
+$('file').onchange = () => {
+  const file = $('file').files[0];
+  load(async () => {
+    if (!file) return null;
+    if (file.size > MAX_FILE) throw Error('Choose a CSV no larger than 10 MB.');
+    const bytes = await file.arrayBuffer();
+    try { return {name: file.name, csv: new TextDecoder('utf-8', {fatal: true}).decode(bytes), synthetic: false}; }
+    catch { throw Error('This file is not UTF-8 text. Export it as “CSV UTF-8” and choose it again.'); }
+  });
+};
+for (const id of ['age', 'buffer']) $(id).oninput = () => { clearErrors(id, 'general'); invalidate(); };
+
+$('settings').onsubmit = event => { event.preventDefault(); audit(); };
+async function audit() {
+  if (running || loading) return;
+  clearErrors();
+  const age = $('age').value.trim(), buffer = $('buffer').value.trim();
+  if (age === '' || !(Number(age) > 0 && Number.isFinite(Number(age)))) { showError('age', 'Enter a number of hours greater than 0.'); $('age').focus(); return; }
+  if (buffer === '' || !(Number(buffer) >= 0 && Number.isFinite(Number(buffer)))) { showError('buffer', 'Enter 0 or a positive number of seconds.'); $('buffer').focus(); return; }
+  if (!dataset) { showError('file', 'Choose a CSV file or load a sample first.'); $('file').focus(); return; }
+  running = true;
+  invalidate();
+  const started = version, used = dataset;
+  $('status').textContent = 'Running audit…';
+  try {
+    const request = JSON.stringify({csv: used.csv, dataset: used.name, max_age_hours: Number(age), safety_seconds: Number(buffer)});
+    let response, data;
+    try {
+      response = await post('/audit', request);
+      data = await response.json();
+    } catch { throw Error('No response from AsOf. Check that app.py is still running, then run again.'); }
+    if (started !== version) return;  // inputs changed while running
+    if (!response.ok) {
+      $('status').textContent = 'Audit not completed.';
+      showError(data.field, data.error || 'Audit failed.');
+      return;
+    }
+    result = {report: data, request};
+    render(used);
+    $('parsed').textContent = `${data.rows.toLocaleString('en')} rows parsed`;
+    $('status').textContent = `Audit complete: ${plural(flat.length, 'finding')}.`;
+  } catch (e) {
+    if (started === version) { $('status').textContent = 'Audit not completed.'; showError('general', e.message); }
+  } finally {
+    running = false;
+    syncButtons();
+  }
+}
+const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
+
+const plural = (n, word) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
+function span(seconds) {
+  let micros = Math.round(Math.abs(seconds) * 1e6);
+  const h = Math.floor(micros / 3.6e9); micros -= h * 3.6e9;
+  const m = Math.floor(micros / 6e7); micros -= m * 6e7;
+  const s = micros / 1e6;
+  return [h && `${h} h`, m && `${m} min`, s && `${s} s`].filter(Boolean).join(' ') || '0 s';
+}
+function difference(seconds) {
+  if (seconds === null) return 'Not calculable';
+  if (seconds === 0) return 'Same instant';
+  return `${span(seconds)} ${seconds > 0 ? 'after' : 'before'} decision`;
+}
+
+function render(used) {
+  const r = result.report;
+  $('results').hidden = false;
+  $('results').classList.remove('outdated');
+  $('outdated').hidden = true;
+  const violations = r.category_rows.timing_violation;
+  $('outcome').className = `panel outcome ${r.outcome}${violations ? ' violation' : ''}`;
+  $('outcome-title').textContent = {issues_detected: 'Issues detected', insufficient_metadata: 'Insufficient metadata to assess', no_listed_issue: 'No listed issue detected'}[r.outcome];
+  $('outcome-text').textContent = {
+    issues_detected: `${plural(r.flagged_rows, 'row')} to investigate.` + (r.category_rows.unassessable ? ` ${plural(r.category_rows.unassessable, 'row')} also cannot be fully assessed.` : ''),
+    insufficient_metadata: `${plural(r.category_rows.unassessable, 'row')} cannot be assessed. This is not a pass.`,
+    no_listed_issue: 'These checks found nothing in the supplied metadata. This does not certify the dataset or a backtest.'}[r.outcome];
+  $('run-meta').textContent = `Dataset: ${r.dataset}${used.synthetic ? ' (synthetic)' : ''} · Freshness threshold: ${r.settings.max_age_hours} h · Availability buffer: ${r.settings.safety_seconds} s`;
+  $('metrics').replaceChildren(...[
+    ['Rows assessed', r.rows], ['Rows with timing violations', violations],
+    ['Rows with unknown or invalid timestamps', r.category_rows.unassessable],
+    ['Rows requiring other review', r.category_rows.other_review],
+    ['Rows with no listed issue detected', r.rows_without_detected_issues]].map(([title, value]) => {
+      const box = el('div', undefined, 'metric');
+      box.append(el('b', value.toLocaleString('en')), el('span', title));
+      return box;
+    }));
+  // One table line per issue; violations first, then unassessable, then other review.
+  const order = ['timing_violation', 'unassessable', 'other_review'];
+  flat = r.findings.flatMap(f => f.issues.map(issue => ({f, issue})));
+  flat.sort((a, b) => order.indexOf(a.issue.category) - order.indexOf(b.issue.category) || a.f.row - b.f.row);
+  const codes = new Set(flat.map(x => x.issue.code));
+  $('type').replaceChildren(new Option('All types', ''), ...[...codes].map(code => new Option(`${r.reference[code].label} (${code})`, code)));
+  $('search').value = '';
+  selected = null;
+  drawTable();
+}
+
+function drawTable() {
+  const query = $('search').value.trim().toLowerCase(), type = $('type').value;
+  const matches = flat.filter(({f, issue}) => (!type || issue.code === type) &&
+    (!query || [f.asset, f.feature, f.decision_id].some(v => v.toLowerCase().includes(query))));
+  const shown = matches.slice(0, LIMIT);
+  if (!shown.includes(selected)) selected = shown[0] || null;
+  $('evidence').replaceChildren(...shown.map(item => {
+    const {f, issue} = item;
+    const tr = el('tr', undefined, item === selected ? 'selected' : '');
+    const first = el('td'), button = el('button', `${CATEGORY[issue.category]}: ${result.report.reference[issue.code].label}`, issue.category);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', item === selected);
+    first.append(button);
+    tr.append(first, el('td', f.asset || '(empty)'), el('td', f.feature || '(empty)'),
+      el('td', f.decision_time || '(empty)', 'time'), el('td', f.available_time || '(empty)', 'time'),
+      el('td', difference(f.difference_seconds), 'num'), el('td', f.row, 'num'));
+    tr.onclick = () => {
+      selected = item;
+      for (const row of $('evidence').children) {
+        row.classList.toggle('selected', row === tr);
+        row.querySelector('button').setAttribute('aria-pressed', row === tr);
+      }
+      drawDetail();
+    };
+    return tr;
+  }));
+  $('showing').textContent = `Showing ${shown.length.toLocaleString('en')} of ${plural(flat.length, 'finding')} on ${plural(result.report.flagged_rows, 'row')}.` +
+    (matches.length < flat.length ? ` ${matches.length.toLocaleString('en')} match the filters.` : '') +
+    (matches.length > LIMIT ? ` Display limit is ${LIMIT}.` : '') + ' Exports always include every finding.';
+  $('filters').hidden = $('table-wrap').hidden = !flat.length;
+  $('table-wrap').hidden = !shown.length;
+  $('empty').textContent = !flat.length ? 'No findings detected by these checks.' : !shown.length ? 'No matching findings. Clear the search or type filter to see them.' : '';
+  drawDetail();
+}
+
+function drawDetail() {
+  $('detail').hidden = !selected;
+  if (!selected) return;
+  const {f, issue} = selected;
+  const about = result.report.reference[issue.code];
+  $('detail-sentence').textContent = issue.detail;
+  for (const key of ['why', 'verify', 'unknown']) $('detail-' + key).textContent = about[key];
+  const times = [['Decision', f.decision_time, f.decision_time_utc], ['Feature available', f.available_time, f.available_time_utc]];
+  if (f.difference_seconds !== null && f.difference_seconds < 0) times.reverse();
+  $('timeline').hidden = f.difference_seconds === null;
+  $('timeline').replaceChildren(...times.map(([name, raw]) => {
+    const li = el('li');
+    li.append(el('b', name), el('span', raw, 'mono'));
+    return li;
+  }));
+  const utc = (raw, value) => !raw ? '(empty)' : value ? `${raw}\nUTC ${value.replace('+00:00', 'Z')}` : `${raw} (not readable)`;
+  $('detail-list').replaceChildren(...[
+    ['Finding', `${CATEGORY[issue.category]}: ${about.label} (${issue.code})`],
+    ['CSV row', f.row], ['Decision ID', f.decision_id || '(empty)'],
+    ['Asset', f.asset || '(empty)'], ['Feature', f.feature || '(empty)'],
+    ['Decision time', utc(f.decision_time, f.decision_time_utc)],
+    ['Available time', utc(f.available_time, f.available_time_utc)],
+    ['Time difference', f.difference_seconds === null ? 'Not calculable' : f.difference_seconds === 0 ? 'Same instant' : `Available ${span(f.difference_seconds)} ${f.difference_seconds > 0 ? 'after' : 'before'} decision`],
+    ['All findings on this row', f.issues.map(i => i.code).join(', ')]
+  ].flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
+}
+$('search').oninput = drawTable;
+$('type').onchange = drawTable;
+
+function save(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const link = el('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('download-json').onclick = () => save('asof-report.json', 'application/json', result.stored ? result.stored.json : JSON.stringify(result.report, null, 2) + '\n');
+$('download-csv').onclick = async () => {
+  clearErrors('general');
+  const current = result, started = version;
+  try {
+    let text = current.stored?.csv;
+    if (text === undefined) {
+      const response = await post('/export-csv', current.request);
+      if (!response.ok) throw Error();
+      text = await response.text();
+    }
+    if (started === version) save('asof-findings.csv', 'text/csv;charset=utf-8', text);
+  } catch { showError('general', 'Could not export the CSV. Check that app.py is still running.'); }
+};
+$('download-input').onclick = () => save(dataset.name, 'text/csv;charset=utf-8', dataset.csv);
+$('template').onclick = async () => {
+  clearErrors('general');
+  try { save('asof-template.csv', 'text/csv;charset=utf-8', DEMO ? DEMO.template : await fetchText('/template')); }
+  catch (e) { showError('general', e.message); }
+};
+if (DEMO) {
+  for (const node of document.querySelectorAll('.local-only')) node.hidden = true;
+  for (const node of document.querySelectorAll('.demo-only')) node.hidden = false;
+  $('mode').textContent = 'Sample demo';
+  $('demo').textContent = 'Flawed sample';
+  $('clean').textContent = 'Clean sample';
+  showSample('energy_features.csv');
+}
+syncButtons();
+</script>
+</body>
+</html>

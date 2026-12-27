@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "dataset": "energy_features.csv",
   "outcome": "issues_detected",
   "rows": 8,
@@ -19,6 +19,32 @@
   "settings": {
     "max_age_hours": 24.0,
     "safety_seconds": 0.0
+  },
+  "reference": {
+    "DUPLICATE_SELECTION": {
+      "label": "Feature selected more than once",
+      "why": "If an evaluation picks a different duplicate than the model used, its inputs do not match history.",
+      "verify": "Which version the model actually consumed; compare both rows.",
+      "unknown": "Which of the rows is the real input."
+    },
+    "FUTURE_DATA": {
+      "label": "Arrived after the decision",
+      "why": "A backtest that uses this version gives the model information it did not have when it decided.",
+      "verify": "This version's publication and ingestion records; which version was actually available at the decision.",
+      "unknown": "Whether an earlier version existed, what it said, and whether using it would change the result."
+    },
+    "STALE_DATA": {
+      "label": "Older than freshness threshold",
+      "why": "An unexpectedly old input can mean a stalled feed or a join that picked the wrong version.",
+      "verify": "The expected update schedule of this feed and the version-selection rule.",
+      "unknown": "Whether this age is normal for the feed. Age since availability is not age of the observation."
+    },
+    "UNKNOWN_AVAILABILITY": {
+      "label": "Availability unknown",
+      "why": "Without an availability time, a late revision looks the same as a value that was known in time.",
+      "verify": "Publication and ingestion records for this exact version. Leave it unknown if none exist.",
+      "unknown": "Whether this version was available at the decision at all."
+    }
   },
   "limitations": [
     "Checks supplied timestamps only; does not establish their authenticity.",
@@ -41,9 +67,7 @@
         {
           "code": "FUTURE_DATA",
           "category": "timing_violation",
-          "label": "Arrived after the decision",
-          "detail": "Available 2 hours after decision.",
-          "action": "Verify this version's publication and ingestion records; select the version available at the decision."
+          "detail": "Available 2 hours after decision."
         }
       ]
     },
@@ -61,9 +85,7 @@
         {
           "code": "UNKNOWN_AVAILABILITY",
           "category": "unassessable",
-          "label": "Availability unknown",
-          "detail": "Cannot verify when this feature version became available.",
-          "action": "Locate this version's publication and ingestion records. Leave unknown if none exist."
+          "detail": "Cannot verify when this feature version became available."
         }
       ]
     },
@@ -81,9 +103,7 @@
         {
           "code": "STALE_DATA",
           "category": "other_review",
-          "label": "Older than freshness threshold",
-          "detail": "Available 74 hours before decision; the freshness threshold is 24 hours.",
-          "action": "Check whether this feed is expected to be this old at decision time."
+          "detail": "Available 74 hours before decision; the freshness threshold is 24 hours."
         }
       ]
     },
@@ -101,9 +121,7 @@
         {
           "code": "DUPLICATE_SELECTION",
           "category": "other_review",
-          "label": "Feature selected more than once",
-          "detail": "Same decision/asset/feature as CSV row 7.",
-          "action": "Determine which version the model actually used; review both rows."
+          "detail": "Same decision/asset/feature as CSV row 7."
         }
       ]
     }

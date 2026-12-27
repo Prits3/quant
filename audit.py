@@ -10,32 +10,54 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
 MAX_ROWS = 100000
 MAX_CSV_BYTES = 10 * 1024 * 1024
 TIMESTAMP = re.compile(r'(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.(\d+))?)?)'
                        r'([Zz]|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)', re.ASCII)
-# code: (category, plain-language label, review action)
+# code: (category, label, why it matters, what to verify, what remains unknown). Fixed text, not generated.
 CHECKS = {
     'FUTURE_DATA': ('timing_violation', 'Arrived after the decision',
-                    "Verify this version's publication and ingestion records; select the version available at the decision."),
+        'A backtest that uses this version gives the model information it did not have when it decided.',
+        "This version's publication and ingestion records; which version was actually available at the decision.",
+        'Whether an earlier version existed, what it said, and whether using it would change the result.'),
     'SAFETY_MARGIN': ('timing_violation', 'Inside the availability buffer',
-                      'Confirm real processing latency and whether this version could have been used in time.'),
+        'A version that arrives too close to the decision may not have been usable after processing delays.',
+        'Measured processing latency between ingestion and model input.',
+        'Whether the pipeline really consumed this version before deciding.'),
     'UNKNOWN_AVAILABILITY': ('unassessable', 'Availability unknown',
-                             "Locate this version's publication and ingestion records. Leave unknown if none exist."),
+        'Without an availability time, a late revision looks the same as a value that was known in time.',
+        'Publication and ingestion records for this exact version. Leave it unknown if none exist.',
+        'Whether this version was available at the decision at all.'),
     'INVALID_AVAILABLE_TIME': ('unassessable', 'Availability timestamp unreadable',
-                               'Correct the export to ISO 8601 with Z or an offset, using the source record.'),
+        'An ambiguous timestamp can be off by hours, enough to hide a late arrival.',
+        'The source record; correct the export to ISO 8601 with Z or an offset.',
+        'The true instant of availability.'),
     'INVALID_DECISION_TIME': ('unassessable', 'Decision timestamp unreadable',
-                              'Correct the export to ISO 8601 with Z or an offset, using the decision log.'),
-    'INVALID_ROW': ('other_review', 'Malformed CSV row', 'Check quoting and delimiters in the export.'),
-    'MISSING_IDENTITY': ('other_review', 'Missing identity', 'Fill the identifier from the source system.'),
+        'Without a reliable decision cutoff, nothing can be judged early or late.',
+        'The decision log; correct the export to ISO 8601 with Z or an offset.',
+        'The true decision cutoff.'),
+    'INVALID_ROW': ('other_review', 'Malformed CSV row',
+        'Shifted or missing fields can attach a timestamp or value to the wrong column.',
+        'Quoting and delimiters in the export.',
+        'Whether the other fields on this row were read as intended.'),
+    'MISSING_IDENTITY': ('other_review', 'Missing identity',
+        'A row that cannot be traced to a decision, asset and feature cannot be checked against source records.',
+        'The identifier in the source system.',
+        'Which decision, asset or feature this row belongs to.'),
     'STALE_DATA': ('other_review', 'Older than freshness threshold',
-                   'Check whether this feed is expected to be this old at decision time.'),
+        'An unexpectedly old input can mean a stalled feed or a join that picked the wrong version.',
+        'The expected update schedule of this feed and the version-selection rule.',
+        'Whether this age is normal for the feed. Age since availability is not age of the observation.'),
     'DUPLICATE_SELECTION': ('other_review', 'Feature selected more than once',
-                            'Determine which version the model actually used; review both rows.'),
+        'If an evaluation picks a different duplicate than the model used, its inputs do not match history.',
+        'Which version the model actually consumed; compare both rows.',
+        'Which of the rows is the real input.'),
     'INCONSISTENT_DECISION_TIME': ('other_review', 'Conflicting decision times',
-                                   'Confirm the real decision cutoff for this decision and asset.'),
+        'A later cutoff for one feature can let information in that the other features could not have had.',
+        'The real decision cutoff for this decision and asset.',
+        'Which cutoff is correct.'),
 }
 CATEGORIES = ('timing_violation', 'unassessable', 'other_review')
 CSV_COLUMNS = ('dataset', 'source_row', 'decision_id', 'asset', 'feature', 'decision_time',
@@ -142,10 +164,8 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
         issues = []
 
         def flag(code, detail):
-            category, label, action = CHECKS[code]
             counts[code] += 1
-            issues.append({'code': code, 'category': category, 'label': label,
-                           'detail': detail, 'action': action})
+            issues.append({'code': code, 'category': CHECKS[code][0], 'detail': detail})
 
         if len(values) != len(headers):
             flag('INVALID_ROW', f'Row has {len(values)} fields; the header has {len(headers)}.')
@@ -208,6 +228,9 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
             'category_rows': {c: category_rows[c] for c in CATEGORIES},
             'checks': dict(sorted(counts.items())),
             'settings': {'max_age_hours': max_age_hours, 'safety_seconds': safety_seconds},
+            # Explanatory text is stored once per report, not repeated on every finding.
+            'reference': {code: dict(zip(('label', 'why', 'verify', 'unknown'), CHECKS[code][1:]))
+                          for code in sorted(counts)},
             'limitations': ['Checks supplied timestamps only; does not establish their authenticity.',
                             'Does not detect training leakage, survivorship bias or all forms of look-ahead.',
                             'Freshness is based on availability age, not observation age or forecast horizon.',
@@ -235,7 +258,7 @@ def findings_csv(report):
             writer.writerow([spreadsheet_safe(report['dataset']), f['row'],
                              *(spreadsheet_safe(f[k]) for k in REQUIRED), difference,
                              issue['code'], issue['category'], spreadsheet_safe(issue['detail']),
-                             issue['action'], settings['max_age_hours'], settings['safety_seconds']])
+                             report['reference'][issue['code']]['verify'], settings['max_age_hours'], settings['safety_seconds']])
     return out.getvalue()
 
 

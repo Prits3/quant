@@ -1,12 +1,20 @@
+# Credentials and private data
+.env
+.env.*
+*.pem
+*.key
+private/
+selection_log*.csv
+asof-report*.json
+asof-findings*.csv
+/report.json
+/findings.csv
+# Generated clutter
 __pycache__/
 *.pyc
 .DS_Store
 node_modules/
-.env
-.env.*
 *.log
 *.zip
-private/
-report.json
-findings.csv
-selection_log.csv
+# Local launch drafts and recordings
+launch/

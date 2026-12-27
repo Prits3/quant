@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "dataset": "clean_features.csv",
   "outcome": "no_listed_issue",
   "rows": 4,
@@ -15,6 +15,7 @@
     "max_age_hours": 24.0,
     "safety_seconds": 0.0
   },
+  "reference": {},
   "limitations": [
     "Checks supplied timestamps only; does not establish their authenticity.",
     "Does not detect training leakage, survivorship bias or all forms of look-ahead.",

@@ -190,11 +190,11 @@ class HttpTest(unittest.TestCase):
         for path in ['/audit.py', '/../audit.py']:
             self.assertEqual(self.request('GET', path)[0], 404, path)
 
-    def test_audit_returns_report_and_csv_with_settings_used(self):
-        status, data = self.post({'csv': HEADER + LATE, 'max_age_hours': 3, 'safety_seconds': 4, 'dataset': 'a.csv'})
+    def test_audit_returns_report_with_settings_used(self):
+        status, report = self.post({'csv': HEADER + LATE, 'max_age_hours': 3, 'safety_seconds': 4, 'dataset': 'a.csv'})
         self.assertEqual(status, 200)
-        self.assertEqual(data['report']['settings'], {'max_age_hours': 3.0, 'safety_seconds': 4.0})
-        self.assertEqual(data['findings_csv'], findings_csv(data['report']))
+        self.assertEqual(report['settings'], {'max_age_hours': 3.0, 'safety_seconds': 4.0})
+        self.assertEqual(report, audit(HEADER + LATE, 3, 4, 'a.csv'))
 
     def test_invalid_uploads(self):
         cases = [('not json', 'file'), ('[1]', 'file'), ('[' * 100000, 'file'), ({'csv': 5}, 'file'),

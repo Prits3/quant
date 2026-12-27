@@ -1,34 +1,53 @@
-# AsOf
-### Could your model actually know that?
+# AsOf: could your model actually know that?
 
-A local research tool that checks whether the selected version of a feature was available when a model made its decision. Python 3.10+ standard library and plain HTML/CSS/JavaScript. No packages to install, accounts, external services or model calls.
+A local tool that checks whether research inputs were available when a model made its decision.
 
-![Audit of the synthetic sample](screenshots/desktop-demo.png)
+![The sample demo: a late revision is flagged, a forecast about later is allowed](docs/desktop.png)
 
-## Start
+For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. Python 3.10+ standard library and plain HTML/CSS/JavaScript: nothing to install, no external services, no AI.
 
-From this folder:
+## Quick start
 
 ```bash
 python3 app.py
 ```
 
-Open http://127.0.0.1:8765. Stop with Ctrl+C. Use `--port` if 8765 is taken. The server listens on loopback only and is not meant to be deployed.
+Open http://127.0.0.1:8765 (`--port` changes it). Your data stays on your computer.
 
-## 60-second demo
+To look without installing anything, open [`site/index.html`](site/index.html) from a download of this repository. It is an **interactive sample demo** with precomputed results; it does not audit uploads.
 
-1. Click **Load sample**. It is tagged *Synthetic*.
-2. Click **Run audit**. Four of 8 rows are flagged.
-3. Read the selected finding: a generation figure arrived 2 hours after the decision (CSV row 3).
+## 60-second walkthrough
+
+1. Read the two timelines at the top: a figure that arrived at 12:00 for a 10:00 decision is flagged; a 09:00 forecast describing 16:00 is allowed.
+2. Click **Show the flagged evidence**: CSV row 3, both timestamps, and *Available 2 hours after decision*.
+3. Read **Explain this finding**: why it matters, what record to check, what is unknown.
 4. Select the other findings: unknown availability, a 74-hour-old forecast, a feature selected twice.
-5. Set the buffer to `5` and run again. The price that arrived 2 seconds before the decision is now flagged too.
-6. Download the JSON report or the findings CSV.
+5. Change the buffer to `5` and run again: a price that arrived 2 seconds before the decision is flagged too.
+6. Download the JSON report or findings CSV.
 
-**Load clean sample** shows a run with no listed issue. **Download template** gives an empty CSV with the required header.
+## Samples and reports (synthetic)
 
-## CSV contract
+| File | Contents |
+|---|---|
+| [energy_features.csv](examples/energy_features.csv) | Deliberately flawed: [report](examples/expected-report.json), [findings](examples/expected-findings.csv) |
+| [clean_features.csv](examples/clean_features.csv) | No listed issue: [report](examples/clean-report.json), [findings](examples/clean-findings.csv) |
+| [template.csv](examples/template.csv) | Required header only |
 
-UTF-8, comma-separated, one row per **selected** `decision_id` + `asset` + `feature`. It is a selected-feature log, not a raw revision archive.
+## Architecture
+
+```mermaid
+flowchart LR
+  CSV[Your CSV] --> Engine[audit.py<br>all checks]
+  Engine --> CLI[Command line<br>JSON / CSV]
+  Engine --> Server[app.py<br>127.0.0.1 only] --> UI[index.html]
+  Engine -->|tools/build_demo.py| Site[site/<br>precomputed sample demo]
+```
+
+There is one implementation of the checks. The browser only displays results.
+
+## Data contract
+
+UTF-8, comma-separated, one row per **selected** `decision_id` + `asset` + `feature` (not a raw revision archive). Extra columns are ignored.
 
 | Column | Definition |
 |---|---|
@@ -38,80 +57,70 @@ UTF-8, comma-separated, one row per **selected** `decision_id` + `asset` + `feat
 | `decision_time` | Actual decision cutoff |
 | `available_time` | Earliest instant **this exact version** was accessible to your system, including publication and ingestion latency |
 
-Extra columns are ignored.
+Timestamps are ISO 8601 with `Z` or an offset (`2026-10-25T02:30:00+02:00`), up to microseconds. Naive times are rejected.
 
-**Timestamps:** ISO 8601 date and time with `Z` or an offset, for example `2026-01-02T10:00:00Z` or `2026-10-25T02:30:00+02:00`. Up to microsecond precision. Timestamps without a timezone are rejected. Explicit offsets keep repeated daylight-saving hours distinct.
+**Never derive `available_time`** from event or forecast target time, quote time, a later download, file modification time or an assumed delay. Leave it empty if unknown.
 
-**Never derive `available_time`** from event time, forecast target time, download time, file modification time or an assumed delay. If you do not know it, leave it empty. Future event or target times are normal for forecasts: a 16:00 forecast published at 09:00 can inform a 10:00 decision.
-
-**Limits:** 10 MB and 100,000 rows. One field may hold at most 131,072 characters.
-
-## Command line
-
-```bash
-python3 audit.py examples/clean_features.csv                 # exit 0
-python3 audit.py examples/energy_features.csv                # exit 1
-python3 audit.py examples/energy_features.csv \
-    --max-age-hours 24 --safety-seconds 5 \
-    --output report.json --csv-output findings.csv
-```
-
-| Exit | Meaning |
-|---|---|
-| 0 | No listed issue detected |
-| 1 | At least one finding, including unknown availability |
-| 2 | Invalid input or settings, or a file could not be read or written |
+Limits: 10 MB, 100,000 rows, 131,072 characters per field.
 
 ## Findings
 
 | Code | Group | Meaning |
 |---|---|---|
-| `FUTURE_DATA` | Timing violation | `available_time` is after `decision_time` |
-| `SAFETY_MARGIN` | Timing violation | Available in time, but with less lead than the buffer. At buffer 0, equal times are accepted |
+| `FUTURE_DATA` | Timing violation | Available after the decision |
+| `SAFETY_MARGIN` | Timing violation | Less lead than the buffer (at 0, equal times are accepted) |
 | `UNKNOWN_AVAILABILITY` | Cannot assess | `available_time` is empty |
-| `INVALID_AVAILABLE_TIME` | Cannot assess | Availability timestamp is unreadable or has no timezone |
-| `INVALID_DECISION_TIME` | Cannot assess | Decision timestamp is missing, unreadable or has no timezone |
-| `STALE_DATA` | Review | Available longer before the decision than the freshness threshold (default 24 h) |
-| `DUPLICATE_SELECTION` | Review | Same decision/asset/feature selected again; later rows are flagged, check the first too |
-| `INCONSISTENT_DECISION_TIME` | Review | A decision/asset has another cutoff than on its first row |
-| `MISSING_IDENTITY` | Review | Empty `decision_id`, `asset` or `feature` |
+| `INVALID_AVAILABLE_TIME` / `INVALID_DECISION_TIME` | Cannot assess | Unreadable or no timezone |
+| `STALE_DATA` | Review | Available longer before the decision than the threshold (default 24 h). This is age since availability, not age of the observation |
+| `DUPLICATE_SELECTION` | Review | Selected again; later rows are flagged |
+| `INCONSISTENT_DECISION_TIME` | Review | Cutoff differs from the first row for that decision and asset |
+| `MISSING_IDENTITY` | Review | Empty identifier |
 | `INVALID_ROW` | Review | Wrong number of fields |
 
-**Freshness measures age since availability**, not the age of the observation. A newly published revision of old data counts as fresh.
+A row can have several findings, so group counts overlap. Broken quoting, ambiguous headers and missing columns stop the audit. Nothing is repaired or deleted.
 
-**Outcomes:** *Issues detected* (any timing violation or review finding), *Insufficient metadata to assess* (only cannot-assess findings), or *No listed issue detected*. A row can have several findings, so group counts overlap. The table and CSV list one line per finding; the JSON lists one entry per flagged row.
+## Command line
 
-Broken quoting, ambiguous headers and missing columns stop the audit with an error. Nothing is repaired or deleted.
+```bash
+python3 audit.py examples/energy_features.csv --safety-seconds 5 --output report.json --csv-output findings.csv
+```
 
-## Exports
+Exit status: `0` no listed issue, `1` findings (including unknown availability), `2` invalid input or a file error.
 
-- **JSON:** dataset name, settings used, counts and every flagged row. It can be large (about 70 MB with 100,000 flagged rows).
-- **CSV:** every finding, whatever the on-screen filters or 500-line display limit. Uploaded text that a spreadsheet could read as a formula is prefixed with `'`. `difference_seconds` is computed by AsOf and stays numeric, including negative values.
+## Exports and large files
 
-`difference_seconds` is availability minus decision: positive means after the decision.
+The CSV lists every finding, regardless of screen filters; uploaded text that a spreadsheet could read as a formula is prefixed with `'`. The JSON holds the settings used, one `reference` entry per finding type with its explanation, and every flagged row. `difference_seconds` is availability minus decision.
+
+The table shows the first 500 findings. The worst case, 100,000 flagged rows, produces a JSON report of about 53 MB and needs several hundred MB of memory. This is a research-desk tool, not a pipeline for very large datasets; audit large histories in parts, noting that duplicate and cutoff checks only compare rows within one file.
+
+## Logging future runs
+
+[integrations/selection_log.py](integrations/selection_log.py) is an **example** helper, not an integration with any system. Record the receive time when each input arrives, then call `record()` when the inputs are assembled, immediately before the model predicts. Times that were not observed stay empty.
 
 ## What it cannot establish
 
-It checks the metadata you supply. It does not verify that timestamps are true, see rows missing from your export, detect training leakage, survivorship bias or other forms of look-ahead, build point-in-time joins, estimate profit or certify a backtest.
+It checks the metadata you supply. It cannot show the timestamps are true, see rows missing from your export, detect training leakage, survivorship bias or other look-ahead, estimate profit or certify a backtest.
 
-## Synthetic and real data
+**Everything here has been tested on synthetic data only.** Demand has not been validated.
 
-Everything in `examples/` is synthetic. **The tool has not been validated on real trading data.** To do so, a future run needs to log, at the moment of each decision:
+## Related work
 
-1. `decision_id`, `asset` and the real decision cutoff.
-2. For each feature actually used: its name and the version selected.
-3. When that version was first accessible in your system, taken from an ingestion record written at the time.
+Temporal correctness is a known problem. [Feast](https://github.com/feast-dev/feast) builds point-in-time datasets; [Freqtrade's lookahead analysis](https://www.freqtrade.io/en/latest/lookahead-analysis/) reruns backtests to detect certain leaks. AsOf only audits a log you already have.
 
-Item 3 cannot be reconstructed afterwards from event times or a fresh download. Export one row per selected feature with the five columns above.
-
-## Why
-
-Temporal correctness is a known problem, and feature stores address it (see [Feast point-in-time joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)). The hypothesis here is only that a lightweight CSV audit is convenient where no such infrastructure exists. Demand from quant firms has not been validated.
-
-## Tests
+## Verify it yourself
 
 ```bash
 python3 -m unittest discover -s tests
+cd tests/browser && npm ci && npx playwright install chromium && npm test
 ```
 
-See [VALIDATION.md](VALIDATION.md) for what was actually run.
+Node and Playwright are needed only for browser tests; `BROWSER_CHANNEL=chrome` uses an installed Chrome. Results of the last run are in [VALIDATION.md](VALIDATION.md). After changing `index.html`, the engine or samples, run `python3 tools/build_demo.py`.
+
+## Publishing the sample demo
+
+Publish **only** `site/`. Never expose `app.py` as a public service.
+
+- **GitHub Pages:** push the repository, set Settings → Pages → Source to *GitHub Actions*, then run the *Publish sample demo* workflow by hand.
+- **Any static host:** upload the two files in `site/`.
+
+MIT licensed. No third-party code is included.

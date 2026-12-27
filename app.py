@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(size)
         if not self.local_request():
             return self.fail(403, 'Origin rejected')
-        if self.path != '/audit':
+        if self.path not in ('/audit', '/export-csv'):
             return self.fail(404, 'Not found')
         try:
             data = json.loads(body)
@@ -81,7 +81,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Expected JSON with a CSV string.')
             report = audit(data['csv'], data.get('max_age_hours', 24), data.get('safety_seconds', 0),
                            str(data.get('dataset', ''))[:200])
-            self.respond(200, json.dumps({'report': report, 'findings_csv': findings_csv(report)}))
+            if self.path == '/audit':
+                self.respond(200, json.dumps(report))
+            else:  # Re-audits the same input, so nothing is cached between requests.
+                self.respond(200, findings_csv(report), 'text/csv')
         except SettingError as exc:
             self.fail(400, str(exc), exc.field)
         except (ValueError, TypeError, RecursionError) as exc:

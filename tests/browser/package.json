@@ -1,0 +1,7 @@
+{
+  "name": "asof-browser-tests",
+  "private": true,
+  "description": "Development-only browser checks. The application itself has no dependencies.",
+  "scripts": {"test": "node local.js && node static.js"},
+  "devDependencies": {"playwright": "1.66.1"}
+}
