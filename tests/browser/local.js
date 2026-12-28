@@ -28,7 +28,7 @@ function startServer(...extra) {
   await page.goto(base);
   const text = s => page.locator(s).innerText();
   const visible = s => page.locator(s).isVisible();
-  const idle = () => page.waitForFunction(() => !['Auditing…', 'Reading file…'].includes(document.querySelector('#run-status').textContent));
+  const idle = () => page.waitForFunction(() => !['running…', 'reading…'].includes(document.querySelector('#run-status').textContent));
   const run = async () => { await page.click('#run'); await idle(); };
   const EXPORTS = ['#download-json', '#download-csv', '#export-md', '#export-run'];
   const download = async selector => {
@@ -44,12 +44,8 @@ function startServer(...extra) {
     await page.click('#demo');
     await page.waitForSelector('#evidence tr'); await idle();
   };
-  const stages = async () => (await page.locator('.stage').evaluateAll(n => n.map(x => ['not_started','running','complete','review','failed','skipped'].find(c => x.classList.contains(c))))).join();
-  const openStage = async id => {
-    if (await page.getAttribute(`#stage-${id}`, 'aria-expanded') !== 'true') await page.click(`#stage-${id}`);
-  };
 
-  check('initial screen is one upload area', await visible('#upload') && await visible('#choose') && await visible('#demo') && !(await visible('#toolbar')) && !(await visible('#stages')) && !(await visible('#results')) && !(await visible('#drawer')));
+  check('initial screen is one upload area', await visible('#upload') && await visible('#choose') && await visible('#demo') && !(await visible('#toolbar')) && !(await visible('#results')) && !(await visible('#drawer')));
   check('one-line intro', (await text('#upload')).includes('Check whether your model’s inputs arrived before its decisions.'));
   check('format help is collapsed until opened', !(await visible('#template')));
   await page.click('#upload summary');
@@ -67,23 +63,13 @@ function startServer(...extra) {
   const fold = await page.evaluate(() => ({bottom: document.querySelector('#evidence tr:last-child').getBoundingClientRect().bottom, height: innerHeight, page: document.documentElement.scrollHeight}));
   check('1440x900: all sample findings are above the fold', fold.bottom < fold.height - 30 && fold.page <= fold.height, JSON.stringify(fold));
   check('agents are not started by the sample', (await (await fetch(`${base}/agents/config`)).json()).available && (await text('#nav-badge')) === '');
-  check('workflow after audit: findings need review', await stages() === 'complete,complete,complete,review,not_started', await stages());
-  await openStage('review');
-  check('review stage is current with first evidence', (await text('[aria-current=step]')).includes('Review') && (await text('#stage-detail')).includes('Start here: CSV row 3'));
-  await openStage('check');
-  check('audit stage lists checks actually run', (await text('#stage-detail')).includes('Arrived after the decision: 1') && (await text('#stage-detail')).includes('off (buffer is 0)') && (await text('#stage-detail')).includes('7 of 8 rows'));
-  await openStage('load');
-  check('load stage shows file, size, source', (await text('#stage-detail')).includes('energy_features.csv') && (await text('#stage-detail')).includes('Size:') && (await text('#stage-detail')).includes('synthetic'));
-  await page.click('#stage-load');
-  check('stage details close again', !(await visible('#stage-detail')));
   await page.click('#activity-drawer > summary');
   const activity = await text('#activity');
   check('activity records real events without values', ['Sample dataset selected', 'Audit started', 'Required columns verified', 'Audit completed: 4 rows require review'].every(x => activity.includes(x)) && !activity.includes('DE_POWER'), activity);
   await page.click('#activity-drawer > summary');
-  await openStage('review');
-  await page.click('#stage-detail button');
-  check('show first finding opens the drawer', await visible('#drawer') && (await text('#detail-sentence')) === 'Available 2 hours after decision.' && (await text('#drawer-title')) === 'CSV row 3');
-  check('drawer has timestamps, explanation and source row', (await text('#timeline')).includes('2026-01-02T12:00:00Z') && (await text('#detail-why')).includes('information it did not have') && (await text('#detail-verify')).includes('ingestion') && (await text('#detail-unknown')).length > 20 && (await text('#detail-list')).includes('Decision ID'));
+  await page.locator('#evidence tr').first().click();
+  check('selecting a finding opens the drawer', await visible('#drawer') && (await text('#detail-sentence')) === 'Available 2 hours after decision.' && (await text('#drawer-title')) === 'row 3');
+  check('drawer has timestamps, explanation and source row', (await text('#detail-list')).includes('2026-01-02T12:00:00Z') && (await text('#detail-list')).includes('+02:00:00') && (await text('#detail-why')).includes('information it did not have') && (await text('#detail-verify')).includes('ingestion') && (await text('#detail-unknown')).length > 20 && (await text('#detail-list')).includes('d1'));
   await page.screenshot({path: `${shots}/desktop-evidence.png`});
   await page.click('#drawer-close');
   check('drawer closes', !(await visible('#drawer')) && await page.locator('#evidence tr.selected').count() === 0);
@@ -99,7 +85,7 @@ function startServer(...extra) {
   await run();
   check('rerun keeps the outcome', await text('#outcome-title') === 'Issues detected');
   check('demo 4 findings', await page.locator('#evidence tr').count() === 4);
-  check('showing count', (await text('#showing')) === 'Showing 4 of 4 findings');
+  check('showing count', (await text('#showing')) === '4/4 findings');
   await page.screenshot({path: `${shots}/desktop-demo.png`});
 
   const memo = await save(page, '#memo');
@@ -143,7 +129,7 @@ function startServer(...extra) {
   check('agent node opens output and cited findings', await visible('#drawer') && (await text('#agent-detail')).includes('Scripted availability summary.') && (await text('#agent-detail')).includes('Cited findings') && (await text('#agent-detail')).includes('Events'));
   await page.screenshot({path: `${shots}/desktop-agents-done.png`});
   await page.locator('#agent-detail button.link').first().click();
-  check('cited finding opens its evidence', await visible('#results') && await visible('#drawer') && (await text('#drawer-title')).startsWith('CSV row'));
+  check('cited finding opens its evidence', await visible('#results') && await visible('#drawer') && (await text('#drawer-title')).startsWith('row '));
   await page.click('#nav-reports');
   check('final report lists engine results', (await page.locator('#final-rows tr').count()) === 4 && (await text('#final-rows')).includes('Confirmed violation'));
   check('reports view shows the audit record', (await text('#audit-report')).includes('energy_features.csv') && await page.locator('#checks-rows tr').count() > 5);
@@ -163,9 +149,9 @@ function startServer(...extra) {
   check('settings change clears the agent review', (await text('#swarm-state')).includes('cleared') && await page.isDisabled('#swarm-start') && await page.locator('#report-node:disabled').count() === 1);
   await page.click('#nav-workspace');
   check('settings change marks outdated', await visible('#outdated') && await page.isDisabled('#export-button') && await page.isDisabled('#download-json') && await page.isDisabled('#download-csv'));
-  check('settings change resets dependent stages only', await stages() === 'complete,complete,not_started,not_started,not_started' && (await text('#run-status')) === 'Results outdated', await stages());
+  check('settings change is shown in the header', (await text('#run-status')) === 'outdated');
   await run();
-  check('rerun uses new buffer', (await text('#run-meta')).includes('buffer 5 s') && await page.locator('#evidence tr').count() === 5 && !(await visible('#outdated')));
+  check('rerun uses new buffer', (await text('#run-meta')).includes('buffer=5s') && await page.locator('#evidence tr').count() === 5 && !(await visible('#outdated')));
   check('rerun export settings', JSON.parse((await download('#download-json')).body).settings.safety_seconds === 5);
 
   await setting('#buffer', '');
@@ -182,23 +168,23 @@ function startServer(...extra) {
   check('back keeps the current results', await visible('#results'));
   await page.click('#help-button'); await page.click('#clean');
   await page.waitForFunction(() => document.querySelector('#outcome-title').textContent.startsWith('No listed')); await idle();
-  check('clean outcome', (await text('#empty')) === 'No findings detected by these checks.' && !(await visible('#drawer')) && (await text('#stage-review')).includes('Nothing flagged'));
+  check('clean outcome', (await text('#empty')) === 'No findings detected by these checks.' && !(await visible('#drawer')));
   await page.screenshot({path: `${shots}/desktop-clean.png`});
 
   const up = async (name, buffer) => {
     if (!(await visible('#upload'))) await page.click('#change');
     await page.setInputFiles('#file', {name, mimeType: 'text/csv', buffer: Buffer.from(buffer)});
-    await page.waitForFunction(() => document.querySelector('#run-status').textContent !== 'Reading file…' && !document.querySelector('#file').value);
+    await page.waitForFunction(() => document.querySelector('#run-status').textContent !== 'reading…' && !document.querySelector('#file').value);
   };
   const H = 'decision_id,asset,feature,decision_time,available_time\n';
   await page.evaluate(() => { document.querySelector('#consent').checked = true; });
   await up('new.csv', H + 'd1,A,f,2026-01-02T10:00:00Z,\n');
   check('a new dataset clears the approval to send data', !(await page.isChecked('#consent')));
-  check('new dataset clears old results and waits for Run audit', !(await visible('#results')) && await visible('#ready') && await page.isDisabled('#export-button') && await stages() === 'complete,not_started,not_started,not_started,not_started', await stages());
+  check('new dataset clears old results and waits for Run audit', !(await visible('#results')) && await visible('#ready') && await page.isDisabled('#export-button'));
   await up('unknown.csv', H + 'd1,A,f,2026-01-02T10:00:00Z,\n'); await run();
-  check('unknown metadata stage is not a pass', await stages() === 'complete,complete,complete,review,not_started' && (await page.getAttribute('#stage-review', 'class')).includes('unknown'), await stages());
-  await download('#download-csv'); await page.waitForFunction(() => document.querySelector('#stage-export').classList.contains('complete'));
-  check('export is logged and completes the stage', (await page.textContent('#activity')).includes('CSV download started'));
+  check('unknown metadata is not a pass', (await text('#outcome-title')) === 'Insufficient metadata to assess');
+  await download('#download-csv'); await page.waitForFunction(() => document.querySelector('#activity').textContent.includes('CSV download started'));
+  check('export is logged', (await page.textContent('#activity')).includes('CSV download started'));
   check('unknown-only outcome', await text('#outcome-title') === 'Insufficient metadata to assess' && !(await visible('#synthetic')));
   const xss = '<img src=x onerror="window.pwned=1">';
   await up(xss.replace(/"/g, "'") + '.csv', H + `"=1+1","${xss.replace(/"/g,'""')}",<script>window.pwned=2</script>,2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`); await run();
@@ -208,19 +194,18 @@ function startServer(...extra) {
 
   await up('empty.csv', ''); await run();
   check('empty file error', (await text('#file-error')).includes('Missing columns'));
-  await openStage('validate');
-  check('failed validation stops dependent stages', await stages() === 'complete,failed,skipped,skipped,skipped' && (await text('#stage-detail')).includes('No rows were audited') && !(await visible('#results')), await stages());
+  check('failed validation shows no results', !(await visible('#results')) && (await text('#run-status')) === 'failed');
   await up('header.csv', H); await run();
   check('header-only error', (await text('#file-error')).includes('no data rows'));
   await up('quote.csv', H + 'd1,A,"f,2026-01-02T10:00:00Z,\n'); await run();
   check('broken quoting error', (await text('#file-error')).includes('unbalanced quotes'));
   await up('latin.csv', Buffer.from([0x61, 0xff, 0x62]));
   check('non-UTF-8 error', (await text('#file-error')).includes('UTF-8'));
-  check('unreadable file keeps the previous dataset', await visible('#upload') && (await text('#top-dataset')) === 'quote.csv');
+  check('unreadable file keeps the previous dataset', await visible('#upload') && (await page.textContent('#filename')) === 'quote.csv');
 
   let many = H; for (let i = 0; i < 700; i++) many += `d${i},A,feature_with_a_long_name_${i},2026-01-02T10:00:00Z,2026-01-02T12:00:00Z\n`;
   await up('many.csv', many); await run();
-  check('display limit', await page.locator('#evidence tr').count() === 500 && (await text('#showing')).includes('Showing 500 of 700'));
+  check('display limit', await page.locator('#evidence tr').count() === 500 && (await text('#showing')).includes('500/700 findings'));
   check('all findings exported', JSON.parse((await download('#download-json')).body).findings.length === 700 && (await download('#download-csv')).body.trim().split('\r\n').length === 701);
   const sticky = await page.evaluate(() => { const w = document.querySelector('#table-wrap'); w.scrollTop = 2000; return Math.abs(document.querySelector('#table-wrap th').getBoundingClientRect().top - w.getBoundingClientRect().top); });
   check('sticky header', sticky < 3, sticky);
@@ -230,14 +215,14 @@ function startServer(...extra) {
   const m = await page.evaluate(() => ({page: document.documentElement.scrollWidth, view: innerWidth, sw: document.querySelector('#table-wrap').scrollWidth, cw: document.querySelector('#table-wrap').clientWidth}));
   check('mobile: no page overflow', m.page <= m.view, JSON.stringify(m));
   check('mobile: table scrolls', m.sw > m.cw, JSON.stringify(m));
-  check('mobile: navigation collapsed', !(await visible('#nav-agents')) && await visible('#nav-toggle'));
+  check('mobile: navigation reachable', await visible('#nav-agents'));
   await page.screenshot({path: `${shots}/mobile-demo.png`});
   await page.locator('#evidence tr').first().click();
   const sheet = await page.locator('#drawer').boundingBox();
   check('mobile: evidence opens as a sheet', sheet.width === 375 && sheet.y > 100 && sheet.y + sheet.height <= 781, JSON.stringify(sheet));
   await page.screenshot({path: `${shots}/mobile-evidence.png`});
   await page.click('#drawer-close');
-  await page.click('#nav-toggle'); await page.click('#nav-agents');
+  await page.click('#nav-agents');
   check('mobile: agent view fits', await visible('#board') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   check('no console errors or warnings (excluding expected 400s)', consoleErrors.filter(e => !/status of 400/.test(e)).length === 0, consoleErrors.join(' | '));
   check('no external requests', external.length === 0, external.join());

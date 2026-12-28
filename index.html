@@ -6,215 +6,175 @@
 <title>AsOf — Research Data Audit</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#0b1120;--panel:#111b2d;--raised:#17233a;--line:#24324b;--edge:#3a4a66;--text:#e5edf7;--muted:#9db0c9;--teal:#4fc3a8;--red:#ff9c9c;--amber:#eebc6b;--blue:#a5bfe0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font:14px/1.45 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
+:root{--bg:#0b0c0e;--panel:#111215;--raised:#17191d;--line:#23262c;--edge:#353942;--text:#d8dade;--muted:#868c96;--accent:#7aa2f7;--red:#ff6b6b;--amber:#e5b454;--blue:#7aa2f7;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font:13px/1.45 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
 body.demo .local-only,body:not(.demo) .demo-only{display:none!important}
-button,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--edge);border-radius:4px;padding:3px 10px;min-height:30px;max-width:100%}
-button{cursor:pointer;background:#1c2a43;white-space:nowrap}
-button:hover:not(:disabled){border-color:#5a6f93}
-button.primary{background:var(--teal);border-color:var(--teal);color:#04241e;font-weight:650}
-button.link{background:none;border:0;padding:0;min-height:0;color:var(--teal);text-decoration:underline}
-button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+button,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--edge);border-radius:2px;padding:1px 9px;min-height:26px;max-width:100%}
+button{cursor:pointer;background:var(--raised);white-space:nowrap}
+button:hover:not(:disabled){border-color:#565c68}
+button.primary{background:var(--text);border-color:var(--text);color:#0b0c0e;font-weight:600}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--accent)}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 h1,h2,h3,p{margin:0}
-h2{font-size:18px}
-h3{font-size:13px;color:var(--muted);font-weight:600;margin:14px 0 4px}
+h2{font-size:13px}
+h3{font-size:13px;font-weight:600;margin:12px 0 4px}
 p,dd,li,td{overflow-wrap:anywhere}
-a{color:var(--teal)}
-summary{cursor:pointer;font-weight:600}
+a{color:var(--accent)}
+summary{cursor:pointer}
 .mono{font-family:var(--mono);font-size:12px}
-.note{color:var(--muted);font-size:12.5px}
-.error{color:var(--red);font-size:13px}
+.note{color:var(--muted);font-size:12px}
+.error{color:var(--red)}
 .error:empty{display:none}
 [aria-invalid=true]{border-color:var(--red)}
-.tag{font-size:11.5px;border:1px solid var(--edge);border-radius:4px;padding:0 7px;color:var(--muted);white-space:nowrap}
+.tag{font:11px var(--mono);color:var(--muted);white-space:nowrap}
 .timing_violation{color:var(--red)}.other_review{color:var(--amber)}.unassessable{color:var(--blue)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.spacer{flex:1}
 
-.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) auto}
-.topbar{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
-.logo{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;width:160px;flex:none}
-.logo i{width:22px;height:22px;border-radius:5px;background:var(--teal);color:#04241e;display:grid;place-items:center;font-style:normal;font-size:13px}
-#top-dataset{font-family:var(--mono);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#run-status{font-size:12px;border:1px solid var(--edge);border-radius:10px;padding:1px 10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#run-status.violation{color:var(--red);border-color:var(--red)}
-#run-status.review{color:var(--amber);border-color:var(--amber)}
-#run-status.ok{color:var(--teal);border-color:var(--teal)}
-#run-status.unknown{color:var(--blue);border-color:var(--blue)}
-#nav-toggle{display:none}
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:5px 12px;min-height:38px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+.logo{font:700 14px var(--mono);letter-spacing:-.02em}
+nav{display:flex;gap:2px}
+nav button{background:none;border:0;border-radius:0;color:var(--muted);padding:0 8px}
+nav button[aria-current=page]{color:var(--text);box-shadow:inset 0 -2px var(--text)}
+#nav-badge{color:var(--accent)}
+#toolbar{display:flex;align-items:center;gap:10px;flex:1;min-width:0;flex-wrap:wrap}
+#filename{font-family:var(--mono);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--edge);padding-left:14px}
+.actions{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.end{display:flex;gap:10px;align-items:center;margin-left:auto}
+#run-status{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+#run-status.violation{color:var(--red)}#run-status.review{color:var(--amber)}#run-status.ok{color:var(--text)}#run-status.unknown{color:var(--blue)}
 .body{display:flex;min-height:0;min-width:0}
-nav{width:176px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:10px 8px;display:flex;flex-direction:column;gap:2px}
-nav button{background:none;border:0;text-align:left;padding:7px 10px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
-nav button[aria-current=page]{background:var(--raised);color:var(--text);box-shadow:inset 3px 0 var(--teal)}
-#nav-badge{font-size:11px;color:var(--teal)}
-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto;padding:0 16px 12px}
+main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto}
 
-.banner{margin:10px 0 0;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:4px;padding:4px 10px;font-size:12.5px}
-#alerts p{margin-top:10px;border:1px solid var(--red);border-radius:4px;padding:6px 10px}
-.upload{margin:auto;width:min(620px,100%);text-align:center;border:1px dashed var(--edge);border-radius:8px;padding:36px 28px;background:var(--panel)}
-.upload h2{font-size:22px;margin-bottom:6px}
-.upload .actions{display:flex;gap:10px;justify-content:center;margin:20px 0 14px;flex-wrap:wrap}
-.upload .actions button{padding:6px 20px;min-height:36px}
-.upload details{text-align:left;margin-top:16px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
-.upload details p{margin-top:6px}
+.banner{padding:3px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+#alerts p{border-bottom:1px solid var(--red);padding:5px 12px}
+.upload{margin:auto;width:min(520px,calc(100% - 24px));text-align:center}
+.upload .actions{justify-content:center;margin:16px 0}
+.upload .actions button{min-height:30px;padding:2px 18px}
+.upload details{text-align:left;border-top:1px solid var(--line);padding-top:10px;color:var(--muted)}
+.upload details p{margin-top:5px}
 
-#toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px;border-bottom:1px solid var(--line);padding:8px 0;flex:none}
-#filename{font-weight:650;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .menu{position:relative}
-.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--raised);border:1px solid var(--edge);border-radius:6px;padding:12px;box-shadow:0 10px 30px #0008}
-#settings{width:320px}
-#settings label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
-#settings input{width:120px;font-family:var(--mono)}
-#settings div+div{margin-top:12px}
-#export-menu{min-width:230px;padding:6px;display:flex;flex-direction:column}
+.pop{position:absolute;right:0;top:calc(100% + 4px);z-index:40;background:var(--raised);border:1px solid var(--edge);padding:12px;box-shadow:0 8px 24px #000a}
+#settings{width:300px}
+#settings label{display:block;margin-bottom:3px}
+#settings input{width:110px;font-family:var(--mono)}
+#settings div+div{margin-top:10px}
+#export-menu{min-width:220px;padding:4px;display:flex;flex-direction:column}
 #export-menu button{background:none;border:0;text-align:left}
-#export-menu button:hover:not(:disabled){background:#243657}
+#export-menu button:hover:not(:disabled){background:var(--edge)}
 
-#stages{display:flex;gap:4px;list-style:none;margin:0;padding:8px 0;flex:none;overflow-x:auto}
-#stages li{display:flex;align-items:center;gap:4px}
-#stages li+li::before{content:'›';color:var(--edge)}
-.stage{display:flex;gap:7px;align-items:center;background:none;border-color:transparent;min-height:28px;padding:2px 8px}
-.stage b{font-weight:600}
-.stage span{font-size:12px;color:var(--muted)}
-.stage.not_started,.stage.skipped{opacity:.65}
-.stage.complete span{color:var(--teal)}
-.stage.running span{color:var(--teal)}
-.stage.review span{color:var(--amber)}
-.stage.failed span,.stage.violation span{color:var(--red)}
-.stage.unknown span{color:var(--blue)}
-.stage.current{border-color:var(--edge);background:var(--panel)}
-.stage[aria-expanded=true]{border-color:var(--teal)}
-#stage-detail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;font-size:13px;flex:none}
-#stage-detail ul{margin:4px 0;padding-left:18px;columns:2}
-#stage-detail button{margin-top:8px}
-
-.stale-banner{border:1px solid var(--amber);color:var(--amber);border-radius:4px;padding:5px 10px;margin-bottom:8px;flex:none;font-size:13px}
+.stale-banner{border-bottom:1px solid var(--amber);color:var(--amber);padding:4px 12px}
+#ready{padding:10px 12px}
 #results{display:flex;flex-direction:column;flex:1;min-height:0}
-.outdated .dim{opacity:.45}
-.summary{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:6px;background:var(--panel);padding:8px 14px;flex:none}
-.summary.issues_detected{border-left-color:var(--amber)}
-.summary.violation{border-left-color:var(--red)}
-.summary.insufficient_metadata{border-left-color:var(--blue)}
-.summary .head{flex:1 1 260px;min-width:0}
-.summary h2{font-size:18px}
-#run-meta{color:var(--muted);font-size:11.5px}
+.outdated .dim{opacity:.4}
+.summary{display:flex;gap:4px 22px;flex-wrap:wrap;align-items:baseline;padding:7px 12px;border-bottom:1px solid var(--line)}
+.summary h2{color:var(--amber)}
+.summary.violation h2{color:var(--red)}.summary.insufficient_metadata h2{color:var(--blue)}.summary.no_listed_issue h2{color:var(--text)}
 #metrics{display:flex;gap:4px 18px;flex-wrap:wrap}
-.metric b{font:650 19px var(--mono);display:block;line-height:1.2}
-.metric span{font-size:11.5px;color:var(--muted)}
-.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px;flex:none}
-#search{width:280px}
-#type{max-width:220px}
-#showing{margin-left:auto}
-.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px}
-#table-wrap{flex:0 1 auto;min-height:200px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{position:sticky;top:0;background:var(--raised);color:var(--muted);font-weight:600;z-index:1;white-space:nowrap}
-#table-wrap table{min-width:780px}
-#table-wrap td{overflow-wrap:break-word;padding-left:6px;padding-right:6px}
-#table-wrap th{padding-left:6px;padding-right:6px}
-td.time,td.num{white-space:nowrap;font-family:var(--mono);font-size:12px}
+.metric{display:flex;gap:5px;align-items:baseline}
+.metric b{font:600 13px var(--mono)}
+.metric span{color:var(--muted)}
+#run-meta{color:var(--muted);margin-left:auto;font-size:11px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line)}
+#search{width:240px;font-family:var(--mono);font-size:12px}
+#type{max-width:240px}
+#showing{margin-left:auto;font-family:var(--mono);font-size:11px}
+.scroll{overflow:auto}
+#table-wrap{flex:0 1 auto;min-height:160px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:2px 10px;height:24px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:500;z-index:1;white-space:nowrap}
+#table-wrap td{white-space:nowrap;font-family:var(--mono);font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#table-wrap .num{text-align:right}
 tbody tr{cursor:pointer}
-tbody tr:hover{background:#16223a}
-tbody tr.selected{background:#1d2d49;box-shadow:inset 3px 0 var(--teal)}
-td button{background:none;border:0;padding:0;min-height:0;text-align:left;white-space:normal;line-height:1.3}
-td button small{display:block;font-size:11px;font-weight:600}
-td button span{color:var(--text)}
-#empty{padding:8px 0}
+tbody tr:hover{background:var(--raised)}
+tbody tr.selected{background:#1c2230;box-shadow:inset 2px 0 var(--accent)}
+td button{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit}
+#empty{padding:8px 12px}
+#empty:empty{display:none}
 
-#drawer{width:400px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:0 16px 20px;min-width:0}
-.drawer-head{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 8px;border-bottom:1px solid var(--line);z-index:2}
-.drawer-head h2{font-size:15px}
-.sentence{font-size:15px;font-weight:600;margin-top:12px}
-dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 10px;margin:4px 0 0;font-size:13px}
+#drawer{width:380px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:0 12px 16px;min-width:0}
+.drawer-head{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);z-index:2}
+.drawer-head h2{font-family:var(--mono)}
+.sentence{margin:4px 0 10px;font-size:14px}
+#detail-kind{font:12px var(--mono);margin-top:10px}
+dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:3px 10px;margin:0}
 dt{color:var(--muted)}
 dd{margin:0;white-space:pre-wrap}
-dd.time{font-family:var(--mono);font-size:12px}
-.timeline{list-style:none;margin:10px 0 0;padding:0}
-.timeline li{border-left:2px solid var(--edge);padding:0 0 8px 12px;position:relative}
-.timeline li:last-child{padding-bottom:0}
-.timeline li::before{content:'';position:absolute;left:-5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.timeline b{display:block;font-size:12px;color:var(--muted)}
-.claim{border-left:3px solid var(--role,var(--edge));padding:2px 0 2px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}
+dd.time{font:12px var(--mono)}
+#detail .notes{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;gap:8px 10px}
+.claim{border-left:2px solid var(--role,var(--edge));padding-left:8px;margin:8px 0;overflow-wrap:anywhere}
 .claim b{display:block}
 
-.view{padding-top:12px}
-.view h2{margin-bottom:4px}
-.agent-bar{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
-#current-action{font-size:16px;font-weight:650;flex:1 1 320px;min-width:0}
-#current-action small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
-.consent{display:flex;gap:6px;align-items:center;font-size:13px}
+.view{padding:10px 12px}
+.agent-bar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+#current-action{font-weight:600;flex:1 1 300px;min-width:0}
+#current-action small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.consent{display:flex;gap:6px;align-items:center}
 .consent input{min-height:0}
-#disclosure{font-size:13px;margin:8px 0 0}
-#disclosure dl{grid-template-columns:110px minmax(0,1fr);max-width:760px}
-.map{display:flex;flex-direction:column;align-items:center;margin-top:12px}
-.level{display:grid;gap:12px;width:100%;max-width:960px;justify-content:center}
-.level.one{grid-template-columns:minmax(0,420px)}
+#disclosure{margin-top:6px}
+#disclosure dl{grid-template-columns:100px minmax(0,1fr);max-width:760px}
+.map{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.level{display:grid;gap:8px;width:100%;max-width:900px;justify-content:center}
+.level.one{grid-template-columns:minmax(0,400px)}
 .level.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.link-line{width:1px;height:16px;background:var(--edge)}
-.link-line.fan{width:min(640px,68%);height:10px;background:none;border:1px solid var(--edge);border-bottom:0;margin-top:0}
+.link-line{width:1px;height:12px;background:var(--edge)}
+.link-line.fan{width:min(600px,68%);height:8px;background:none;border:1px solid var(--edge);border-bottom:0}
 .link-line.fan.up{border:1px solid var(--edge);border-top:0}
-.node{display:block;width:100%;text-align:left;white-space:normal;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--edge);border-radius:6px;padding:8px 12px;min-height:74px}
-.node .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.node b{font-size:13.5px}
-.node .state{font-size:12px;color:var(--muted);white-space:nowrap}
-.node .action{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;overflow-wrap:anywhere}
-.node.running{border-left-color:var(--teal);background:#122b2c}.node.running .state{color:var(--teal)}
-.node.completed{border-left-color:var(--teal)}
-.node.failed{border-left-color:var(--red)}.node.failed .state{color:var(--red)}
-.node.cancelled{border-left-color:var(--amber)}.node.cancelled .state{color:var(--amber)}
-.node[aria-pressed=true]{border-color:var(--teal)}
-#run-log{margin-top:14px}
-#run-events,#activity{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px}
-#run-events li,#activity li{display:grid;grid-template-columns:76px 170px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+.node{display:block;width:100%;text-align:left;white-space:normal;background:var(--panel);border:1px solid var(--line);padding:6px 10px;min-height:60px}
+.node .top{display:flex;justify-content:space-between;gap:8px}
+.node .state{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+.node .action{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.node.running{border-color:var(--accent)}.node.running .state{color:var(--accent)}
+.node.failed{border-color:var(--red)}.node.failed .state{color:var(--red)}
+.node.cancelled .state{color:var(--amber)}
+.node[aria-pressed=true]{border-color:var(--text)}
+#run-log{margin-top:10px}
+#run-events,#activity{list-style:none;margin:6px 0 0;padding:0;font:11.5px var(--mono)}
+#run-events li,#activity li{display:grid;grid-template-columns:70px 160px minmax(0,1fr);gap:8px;padding:1px 0}
 #run-events li.error{color:var(--red)}
-.card{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px 14px;margin-top:10px}
-#checks-table{max-width:640px}
+.card{margin-bottom:18px}
+.card h2{margin-bottom:4px}
+#checks-table{max-width:520px}
 #final-table{min-width:720px}
 
-#activity-drawer{border-top:1px solid var(--line);background:var(--panel)}
-#activity-drawer>summary{padding:6px 16px;font-size:12.5px;display:flex;gap:10px;min-width:0}
-#activity-drawer>summary span{font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#activity-drawer>div{padding:0 16px 8px;max-height:180px;overflow:auto}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;width:min(720px,94vw);max-height:86vh;padding:0 20px 20px}
-dialog::backdrop{background:#030812cc}
-dialog .drawer-head{padding-top:14px}
-dialog h3{font-size:14px;color:var(--text);margin-top:18px}
+#activity-drawer{border-top:1px solid var(--line);background:var(--panel);font:11px var(--mono);color:var(--muted)}
+#activity-drawer>summary{padding:3px 12px;display:flex;gap:10px;min-width:0}
+#activity-drawer>summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#activity-drawer>div{padding:0 12px 8px;max-height:160px;overflow:auto}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--edge);width:min(680px,94vw);max-height:86vh;padding:0 18px 18px}
+dialog::backdrop{background:#000b}
 dialog p{margin-top:4px}
-.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
-.case{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:4px;padding:10px;min-width:0}
-.case.allowed{border-left-color:var(--teal)}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.case{border:1px solid var(--line);padding:8px 10px;min-width:0}
 .case ol{list-style:none;margin:6px 0;padding:0}
-.case li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px}
-.case li.decision{font-weight:650}
-pre{font-family:var(--mono);font-size:13px;background:var(--bg);padding:6px 10px;border-radius:4px}
+.case li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.case li.decision{font-weight:600}
+pre{font-family:var(--mono);background:var(--bg);padding:6px 10px}
 
-@media(max-width:1199px){#drawer{position:fixed;right:0;top:56px;bottom:0;width:min(420px,100%);z-index:30;box-shadow:-12px 0 30px #0009}}
+@media(max-width:1199px){#drawer{position:fixed;right:0;top:39px;bottom:0;width:min(420px,100%);z-index:30;box-shadow:-10px 0 24px #000a}}
 @media(max-width:860px){
 .app{height:auto;min-height:100dvh}
-#nav-toggle{display:block}
-.logo{width:auto}
-#top-dataset,#mode{display:none}
-.topbar{gap:8px;padding:0 10px}
-nav{display:none;position:fixed;left:0;top:56px;bottom:0;z-index:40;box-shadow:12px 0 30px #0009}
-nav.open{display:flex}
-main{overflow:visible;padding:0 10px 12px}
-#drawer{top:20%;left:0;width:100%;border-left:0;border-top:1px solid var(--edge);border-radius:12px 12px 0 0}
+main{overflow:visible}
+#drawer{top:20%;left:0;width:100%;border-left:0;border-top:1px solid var(--edge)}
+#toolbar{flex-basis:100%;order:3}
+#filename{border-left:0;padding-left:0;max-width:200px}
+.actions{margin-left:0;justify-content:flex-start}
 #results{flex:none}
 #table-wrap{max-height:70vh}
 #search{width:100%}
 #showing{margin-left:0}
+#run-meta{margin-left:0}
 .pop{position:fixed;left:10px;right:10px;top:auto;bottom:10px;width:auto}
 .level.three,.guide{grid-template-columns:1fr}
 .link-line.fan{display:none}
-#stage-detail ul{columns:1}
-#run-events li,#activity li{grid-template-columns:70px minmax(0,1fr)}
+#run-events li,#activity li{grid-template-columns:66px minmax(0,1fr)}
 #run-events li span:last-child,#activity li span:last-child{grid-column:1/-1}
-button,input,select{min-height:40px}
+button,input,select{min-height:36px}
 td button,button.link{min-height:0}
 }
 </style>
@@ -222,30 +182,16 @@ td button,button.link{min-height:0}
 <body>
 <div class="app">
 <header class="topbar">
-  <button id="nav-toggle" type="button" aria-label="Show navigation" aria-expanded="false">☰</button>
-  <h1 class="logo"><i aria-hidden="true">A</i>AsOf</h1>
-  <span id="top-dataset"></span>
-  <span id="run-status" role="status">No dataset</span>
-  <span class="spacer"></span>
-  <span id="mode" class="tag demo-only">Sample demo</span>
-  <button id="help-button" type="button" aria-haspopup="dialog">Help</button>
-</header>
-
-<div class="body">
-<nav id="nav" aria-label="Sections">
-  <button id="nav-workspace" type="button" aria-current="page">Workspace</button>
-  <button id="nav-agents" class="local-only" type="button">Agent review <span id="nav-badge"></span></button>
-  <button id="nav-reports" type="button">Reports</button>
-</nav>
-
-<main>
-<p class="banner demo-only">Interactive sample demo: precomputed results for two synthetic files. It does not audit uploads; see Help to run your own data locally.</p>
-<div id="alerts"><p id="file-error" class="error" role="alert"></p><p id="general-error" class="error" role="alert"></p></div>
-
+  <h1 class="logo">AsOf</h1>
+  <nav id="nav" aria-label="Sections">
+    <button id="nav-workspace" type="button" aria-current="page">Findings</button>
+    <button id="nav-agents" class="local-only" type="button">Agents <span id="nav-badge"></span></button>
+    <button id="nav-reports" type="button">Reports</button>
+  </nav>
 <div id="toolbar" hidden>
   <span id="filename"></span><span id="rowcount" class="note"></span><span id="synthetic" class="tag" hidden>Synthetic</span>
   <div class="actions">
-  <button id="change" type="button">Change dataset</button>
+  <button id="change" type="button">Open</button>
   <div class="menu local-only">
     <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     <form id="settings" class="pop" novalidate hidden>
@@ -263,8 +209,8 @@ td button,button.link{min-height:0}
       </div>
     </form>
   </div>
-  <button id="run" class="primary local-only" type="submit" form="settings">Run audit</button>
-  <button id="memo" type="button" disabled>Evidence memo</button>
+  <button id="run" class="primary local-only" type="submit" form="settings">Run</button>
+  <button id="memo" type="button" disabled>Memo</button>
   <div class="menu">
     <button id="export-button" type="button" aria-expanded="false" aria-controls="export-menu" disabled>Export ▾</button>
     <div id="export-menu" class="pop" hidden>
@@ -277,21 +223,29 @@ td button,button.link{min-height:0}
   </div>
   </div>
 </div>
+  <div class="end">
+    <span id="run-status" role="status">No dataset</span>
+    <button id="help-button" type="button" aria-haspopup="dialog">Help</button>
+  </div>
+</header>
+
+<div class="body">
+<main>
+<p class="banner demo-only">Sample demo: precomputed synthetic results. It does not audit uploads.</p>
+<div id="alerts"><p id="file-error" class="error" role="alert"></p><p id="general-error" class="error" role="alert"></p></div>
 
 <section id="view-workspace" style="display:contents" aria-label="Workspace">
   <div id="upload" class="upload">
-    <h2>Upload a feature log</h2>
     <p>Check whether your model’s inputs arrived before its decisions.</p>
     <div class="actions">
-      <button id="choose" class="primary local-only" type="button">Choose CSV</button>
-      <button id="demo" type="button">Explore sample</button>
+      <button id="choose" class="primary local-only" type="button">Open CSV</button>
+      <button id="demo" type="button">Load sample</button>
       <button id="clean-pick" class="demo-only" type="button">Clean sample</button>
     </div>
     <input id="file" class="sr" type="file" accept=".csv,text/csv" tabindex="-1" aria-label="CSV file">
-    <p class="note local-only">A CSV with one row per feature your model used. UTF-8, up to 10 MB. It is audited on this computer.</p>
     <p><button id="upload-back" class="link" type="button" hidden>Back to the current dataset</button></p>
     <details class="local-only">
-      <summary>File format help</summary>
+      <summary>CSV format · UTF-8, up to 10 MB, audited on this computer</summary>
       <p>Required columns: <span class="mono">decision_id, asset, feature, decision_time, available_time</span>.</p>
       <p>Timestamps need <span class="mono">Z</span> or an offset such as <span class="mono">+01:00</span>.</p>
       <p><span class="mono">available_time</span> is when this exact version first reached your system, not the event or forecast target time. Leave it empty if unknown.</p>
@@ -300,23 +254,22 @@ td button,button.link{min-height:0}
   </div>
 
   <div id="loaded" style="display:contents">
-    <ol id="stages" aria-label="Audit workflow"></ol>
-    <div id="stage-detail" hidden></div>
-    <p id="ready" class="note">Not audited yet. Press Run audit.</p>
+    <p id="ready" class="note">Not audited. Press Run.</p>
     <div id="results" hidden aria-label="Audit results">
       <div id="outdated" class="stale-banner" role="status" hidden>Results are outdated because a setting changed. Run the audit again before exporting.</div>
       <div id="outcome" class="summary dim">
-        <div class="head"><h2 id="outcome-title"></h2><p id="outcome-text"></p><p id="run-meta" class="mono"></p></div>
+        <h2 id="outcome-title"></h2>
         <div id="metrics" title="Counts are rows. Categories can overlap."></div>
+        <span id="run-meta" class="mono"></span>
       </div>
       <div id="filters" class="filters dim">
-        <input id="search" type="search" placeholder="Search asset, feature or decision ID" aria-label="Search asset, feature or decision ID">
+        <input id="search" type="search" placeholder="filter asset / feature / id" aria-label="Search asset, feature or decision ID">
         <select id="type" aria-label="Finding type"></select>
         <span id="showing" class="note" aria-live="polite"></span>
       </div>
       <div id="table-wrap" class="scroll dim" tabindex="0" role="region" aria-label="Findings table">
         <table>
-          <thead><tr><th scope="col">Finding</th><th scope="col">Asset</th><th scope="col">Feature</th><th scope="col">Decision time</th><th scope="col">Available time</th><th scope="col">Difference</th><th scope="col">Row</th></tr></thead>
+          <thead><tr><th scope="col">check</th><th scope="col" class="num" title="available − decision">lag</th><th scope="col">asset</th><th scope="col">feature</th><th scope="col">decision_id</th><th scope="col">decision (UTC)</th><th scope="col">available (UTC)</th><th scope="col" class="num">row</th></tr></thead>
           <tbody id="evidence"></tbody>
         </table>
       </div>
@@ -366,25 +319,21 @@ td button,button.link{min-height:0}
   <div id="detail" class="dim">
     <p id="detail-kind"></p>
     <p id="detail-sentence" class="sentence"></p>
-    <ol id="timeline" class="timeline" aria-label="Decision and availability, earliest first"></ol>
-    <h3>Source row</h3>
     <dl id="detail-list"></dl>
-    <h3>Why it matters</h3>
-    <p id="detail-why"></p>
-    <h3>Record to verify</h3>
-    <p id="detail-verify"></p>
-    <h3>Still unknown</h3>
-    <p id="detail-unknown"></p>
+    <dl class="notes">
+      <dt>why</dt><dd id="detail-why"></dd>
+      <dt>check</dt><dd id="detail-verify"></dd>
+      <dt>unknown</dt><dd id="detail-unknown"></dd>
+    </dl>
     <div id="assessments"></div>
-    <p class="note" style="margin-top:14px">Fixed rule-based text. Not AI-generated.</p>
   </div>
   <div id="agent-detail"></div>
 </aside>
 </div>
 
 <details id="activity-drawer">
-  <summary><b id="activity-title">Activity</b><span id="activity-last"></span></summary>
-  <div><ol id="activity" role="log" aria-labelledby="activity-title"></ol><p class="note">This page session, newest first. Feature values are not logged.</p></div>
+  <summary><b id="activity-title">log</b><span id="activity-last"></span></summary>
+  <div><ol id="activity" role="log" aria-labelledby="activity-title"></ol></div>
 </details>
 </div>
 
@@ -438,7 +387,7 @@ let flat = [], selected = null;
 let loadSeq = 0, version = 0, running = false, loading = false;
 let failure = null;          // {stage, message} for the latest attempt
 let staleReason = '';        // why the displayed run no longer applies
-let runningVersion = -1, inspected = null;
+let runningVersion = -1;
 const exported = new Set();
 let view = 'workspace', picking = false, agentOpen = null;
 if (DEMO) document.body.classList.add('demo');
@@ -465,13 +414,11 @@ function syncButtons() {
   const outdated = !$('outdated').hidden;
   $('download-json').disabled = $('download-csv').disabled = $('export-button').disabled = $('memo').disabled = !result || outdated;
   drawShell();
-  drawWorkflow();
   drawSwarmControls();
 }
 function invalidate(reason) {
   version++;
   failure = null;
-  inspected = null;
   exported.clear();
   dropSwarm();
   if (result && reason) {
@@ -530,7 +477,7 @@ async function sample(path, name) {
 function showSample(name) {
   const stored = DEMO.samples[name];
   dataset = {name, csv: stored.input, synthetic: true};
-  picking = false; failure = null; inspected = null; exported.clear();
+  picking = false; failure = null; exported.clear();
   clearResults();
   result = {report: JSON.parse(stored.json), stored};
   log('Workspace', 'Sample activity: dataset selected', 'Synthetic');
@@ -565,7 +512,6 @@ async function audit() {
   const reject = (field, stage, message) => {
     showError(field, message);
     failure = {stage, message};
-    inspected = null;
     log('Workspace', 'Audit not started', 'Input needed');
     syncButtons();
     if (field !== 'file') $(field).focus();
@@ -623,121 +569,6 @@ function log(component, action, outcome) {
   while ($('activity').children.length > 50) $('activity').lastChild.remove();
 }
 
-const STAGES = [
-  ['load', 'Load', 'The log of feature versions your model used.'],
-  ['validate', 'Validate', 'The file can be read and has the required columns and usable timestamps.'],
-  ['check', 'Audit', 'Each selected feature’s availability compared with its decision cutoff.'],
-  ['review', 'Review', 'Inspect the evidence behind each finding and verify it against source records.'],
-  ['export', 'Export', 'Save the report for the run shown on this page.']];
-const STATE = {not_started: '○ Not started', running: '… Running', complete: '✓ Done', review: '! To check', failed: '✕ Failed', skipped: '– Skipped'};
-
-function describeStages() {
-  const s = Object.fromEntries(STAGES.map(([id]) => [id, {state: 'not_started', lines: [], actions: []}]));
-  const skipAfter = id => { for (const [next] of STAGES.slice(STAGES.findIndex(x => x[0] === id) + 1)) { s[next].state = 'skipped'; s[next].lines = ['Skipped because an earlier step failed.']; } };
-
-  if (dataset) {
-    const size = dataset.size ?? new Blob([dataset.csv]).size;
-    s.load.state = 'complete';
-    s.load.lines = [`File: ${dataset.name}`, `Size: ${size < 1024 ? size + ' bytes' : (size / 1024).toFixed(1) + ' KB'}`, dataset.synthetic ? 'Source: synthetic sample' : 'Source: provided by you'];
-  }
-
-  const r = result?.report, stale = !$('outdated').hidden;
-  const current = r && !stale;
-  const sameData = r && result.data === dataset;
-  if (dataset && !current) {
-    const why = staleReason && r ? `The previous run is outdated. ${staleReason}` : '';
-    s.validate.lines = [why || 'Runs when you start the audit.'];
-    s.check.lines = [why || 'Runs after the input is validated.'];
-    s.review.lines = [why ? 'Run the audit again to review current findings.' : 'Nothing to review until the audit has run.'];
-    s.export.lines = [why ? 'Exports of the outdated run are disabled.' : 'Available after an audit.'];
-  }
-  if (sameData) {   // validation depends on the file only, so it survives a settings change
-    const bad = (r.checks.INVALID_AVAILABLE_TIME || 0) + (r.checks.INVALID_DECISION_TIME || 0), malformed = r.checks.INVALID_ROW || 0;
-    s.validate.state = bad || malformed ? 'review' : 'complete';
-    s.validate.lines = [`${r.rows.toLocaleString('en')} rows parsed.`, 'Required columns are present.',
-      `Timestamp format errors: ${bad}. Malformed rows: ${malformed}.` + (bad || malformed ? ' Fix these in the export, using source records.' : '')];
-    if (DEMO) s.validate.lines.push('Precomputed by the audit engine when this demo was built.');
-  }
-  if (current) {
-    s.check.state = 'complete';
-    s.check.lines = [`Timing compared on ${(r.rows - r.category_rows.unassessable).toLocaleString('en')} of ${plural(r.rows, 'row')}. Completed does not mean the dataset passed.`];
-    s.check.checks = r.checks_run.map(c => `${c.label}: ${c.active ? c.findings.toLocaleString('en') : 'off (buffer is 0)'}`);
-    const violations = r.category_rows.timing_violation;
-    if (r.flagged_rows) {
-      s.review.state = 'review';
-      s.review.tone = violations ? 'violation' : r.outcome === 'insufficient_metadata' ? 'unknown' : '';
-      s.review.lines = [`${plural(flat.length, 'finding')} on ${plural(r.flagged_rows, 'row')}. Timing violations: ${violations}. Cannot assess: ${r.category_rows.unassessable}.`,
-        `Start here: CSV row ${flat[0].f.row}. ${flat[0].issue.detail}`];
-      s.review.actions = [['Show first finding', showFirst]];
-    } else {
-      s.review.state = 'complete';
-      s.review.lines = ['No listed issue detected. There is nothing to review from these checks.'];
-    }
-    s.export.state = exported.size ? 'complete' : 'not_started';
-    s.export.lines = [`Formats: JSON report or CSV findings, including all ${plural(flat.length, 'finding')}.`,
-      `Settings used: freshness ${r.settings.max_age_hours} h, buffer ${r.settings.safety_seconds} s.`,
-      exported.size ? `Download started: ${[...exported].join(', ')}.` : 'Next: use Export in the toolbar.'];
-  }
-  if (running && runningVersion === version) {
-    for (const id of ['validate', 'check']) { s[id].state = 'running'; s[id].lines = ['The engine validates and checks in one request.']; }
-  }
-  if (failure) {
-    const stage = s[failure.stage];
-    stage.state = 'failed';
-    stage.checks = undefined;
-    stage.actions = [];
-    stage.lines = [failure.message, failure.stage === 'check' ? 'Next: fix the problem, then run the audit.' : 'Next: correct the file and choose it again. No rows were audited.'];
-    skipAfter(failure.stage);
-  }
-  return s;
-}
-function showFirst() {
-  $('search').value = ''; $('type').value = '';
-  inspected = null;
-  drawWorkflow();
-  openFinding(flat[0]);
-}
-function drawWorkflow() {
-  if (!$('stages').children.length) {
-    for (const [id] of STAGES) {
-      const li = el('li'), button = el('button', undefined, 'stage');
-      button.type = 'button'; button.id = 'stage-' + id;
-      button.onclick = () => { inspected = inspected === id ? null : id; drawWorkflow(); };
-      li.append(button); $('stages').append(li);
-    }
-  }
-  const s = describeStages();
-  const now = STAGES.map(x => x[0]).find(id => ['running', 'failed'].includes(s[id].state))
-    || (s.load.state !== 'complete' ? 'load' : s.check.state !== 'complete' ? (s.validate.state === 'not_started' ? 'validate' : 'check')
-    : s.review.state === 'review' && !exported.size ? 'review' : 'export');
-  STAGES.forEach(([id, name]) => {
-    const button = $('stage-' + id), info = s[id];
-    button.className = `stage ${info.state} ${info.tone || ''} ${id === now ? 'current' : ''}`;
-    let label = STATE[info.state];
-    if (id === 'review' && info.state === 'review') label = `! ${plural(flat.length, 'finding')}`;
-    if (id === 'review' && info.state === 'complete') label = '✓ Nothing flagged';
-    button.replaceChildren(el('b', name), el('span', label));
-    button.setAttribute('aria-expanded', id === inspected);
-    if (id === now) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
-  });
-  $('stage-detail').hidden = !inspected;
-  if (!inspected) return;
-  const [, name, purpose] = STAGES.find(x => x[0] === inspected), info = s[inspected];
-  const nodes = [el('p', `${name}: ${STATE[info.state].slice(2)}`), el('p', purpose, 'note'), ...info.lines.map(line => el('p', line))];
-  nodes[0].style.fontWeight = 650;
-  if (info.checks) {
-    const list = el('ul');
-    list.append(...info.checks.map(text => el('li', text)));
-    nodes.push(el('p', 'Checks run, with findings:', 'note'), list);
-  }
-  for (const [label, action] of info.actions) {
-    const button = el('button', label);
-    button.type = 'button'; button.onclick = action;
-    nodes.push(button);
-  }
-  $('stage-detail').replaceChildren(...nodes);
-}
-
 // ---- shell: views, drawer, menus ---------------------------------------
 function drawShell() {
   const uploading = !dataset || picking;
@@ -751,19 +582,19 @@ function drawShell() {
   for (const [id, name] of [['nav-workspace', 'workspace'], ['nav-agents', 'agents'], ['nav-reports', 'reports']]) {
     if (view === name) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
-  $('top-dataset').textContent = $('filename').textContent = $('filename').title = dataset ? dataset.name : '';
+  $('filename').textContent = $('filename').title = dataset ? dataset.name : '';
   $('synthetic').hidden = !dataset?.synthetic;
   const size = dataset ? dataset.size ?? new Blob([dataset.csv]).size : 0;
   $('rowcount').textContent = result && result.data === dataset ? plural(result.report.rows, 'row') : dataset ? `${(size / 1024).toFixed(1)} KB` : '';
   $('ready').hidden = running || !!failure || !!(result && result.data === dataset);
   let text = 'No dataset', tone = '';
-  if (loading) text = 'Reading file…';
-  else if (running) text = 'Auditing…';
-  else if (failure) [text, tone] = ['Audit not completed', 'violation'];
-  else if (result && !$('outdated').hidden) [text, tone] = ['Results outdated', 'review'];
-  else if (result) [text, tone] = {issues_detected: ['Audit done: issues found', result.report.category_rows.timing_violation ? 'violation' : 'review'],
-    insufficient_metadata: ['Audit done: cannot assess', 'unknown'], no_listed_issue: ['Audit done: nothing flagged', 'ok']}[result.report.outcome];
-  else if (dataset) text = 'Not audited';
+  if (loading) text = 'reading…';
+  else if (running) text = 'running…';
+  else if (failure) [text, tone] = ['failed', 'violation'];
+  else if (result && !$('outdated').hidden) [text, tone] = ['outdated', 'review'];
+  else if (result) [text, tone] = {issues_detected: ['audited', 'ok'],
+    insufficient_metadata: ['audited', 'ok'], no_listed_issue: ['audited', 'ok']}[result.report.outcome];
+  else if (dataset) text = 'not audited';
   if ($('run-status').textContent !== text) $('run-status').textContent = text;
   $('run-status').className = tone;
   drawReports();
@@ -771,8 +602,6 @@ function drawShell() {
 }
 function show(name) {
   view = name;
-  $('nav').classList.remove('open');
-  $('nav-toggle').setAttribute('aria-expanded', 'false');
   closeMenus();
   drawSwarm();
   syncButtons();
@@ -831,7 +660,6 @@ document.addEventListener('keydown', e => {
 $('nav-workspace').onclick = () => show('workspace');
 $('nav-agents').onclick = () => show('agents');
 $('nav-reports').onclick = () => show('reports');
-$('nav-toggle').onclick = () => $('nav-toggle').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
 $('help-button').onclick = () => $('help').showModal();
 $('help-close').onclick = () => $('help').close();
 
@@ -851,6 +679,16 @@ function difference(seconds) {
   return `${span(seconds)} ${seconds > 0 ? 'after' : 'before'} decision`;
 }
 
+// available − decision, signed. Positive means it arrived after the decision.
+function lag(seconds) {
+  if (seconds === null) return '—';
+  const size = Math.abs(seconds), sign = seconds > 0 ? '+' : seconds < 0 ? '−' : '';
+  if (size < 60) return `${sign}${size.toFixed(3)}s`;
+  const total = Math.round(size), pad = n => String(n).padStart(2, '0');
+  return `${sign}${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+}
+const short = (raw, utc) => utc ? utc.slice(0, 19).replace('T', ' ') + (utc[19] === '.' ? utc.slice(19, 23) : '') : raw || '(empty)';
+
 function render(used) {
   const r = result.report;
   result.data = used;
@@ -862,16 +700,12 @@ function render(used) {
   const violations = r.category_rows.timing_violation;
   $('outcome').className = `summary dim ${r.outcome}${violations ? ' violation' : ''}`;
   $('outcome-title').textContent = {issues_detected: 'Issues detected', insufficient_metadata: 'Insufficient metadata to assess', no_listed_issue: 'No listed issue detected'}[r.outcome];
-  $('outcome-text').textContent = {
-    issues_detected: `${plural(r.flagged_rows, 'row')} to investigate.` + (r.category_rows.unassessable ? ` ${plural(r.category_rows.unassessable, 'row')} also cannot be fully assessed.` : ''),
-    insufficient_metadata: `${plural(r.category_rows.unassessable, 'row')} cannot be assessed. This is not a pass.`,
-    no_listed_issue: 'These checks found nothing in the supplied metadata. This does not certify the dataset or a backtest.'}[r.outcome];
-  $('run-meta').textContent = `Freshness ${r.settings.max_age_hours} h · buffer ${r.settings.safety_seconds} s${used.synthetic ? ' · synthetic data' : ''}`;
+  $('run-meta').textContent = `max_age=${r.settings.max_age_hours}h buffer=${r.settings.safety_seconds}s`;
   $('metrics').replaceChildren(...[
-    ['Rows audited', r.rows], ['Timing violation', violations, 'timing_violation'],
-    ['Cannot assess', r.category_rows.unassessable, 'unassessable'],
-    ['Other review', r.category_rows.other_review, 'other_review'],
-    ['No listed issue', r.rows_without_detected_issues]].map(([title, value, cls]) => {
+    ['rows', r.rows], ['late', violations, 'timing_violation'],
+    ['unverifiable', r.category_rows.unassessable, 'unassessable'],
+    ['review', r.category_rows.other_review, 'other_review'],
+    ['clean', r.rows_without_detected_issues]].map(([title, value, cls]) => {
       const box = el('div', undefined, 'metric');
       box.append(el('b', value.toLocaleString('en'), value ? cls : ''), el('span', title));
       return box;
@@ -896,14 +730,16 @@ function drawTable() {
   $('evidence').replaceChildren(...shown.map(item => {
     const {f, issue} = item;
     const tr = el('tr', undefined, item === selected ? 'selected' : '');
-    const first = el('td'), button = el('button');
+    const first = el('td'), button = el('button', issue.code, issue.category);
     button.type = 'button';
-    button.append(el('small', CATEGORY[issue.category], issue.category), el('span', result.report.reference[issue.code].label));
+    button.title = result.report.reference[issue.code].label;
     button.setAttribute('aria-pressed', item === selected);
     first.append(button);
-    tr.append(first, el('td', f.asset || '(empty)'), el('td', f.feature || '(empty)'),
-      el('td', f.decision_time || '(empty)', 'time'), el('td', f.available_time || '(empty)', 'time'),
-      el('td', difference(f.difference_seconds).replace(' decision', ''), 'num'), el('td', f.row, 'num'));
+    const cell = (text, cls, full) => { const td = el('td', text, cls); td.title = full ?? text; return td; };
+    tr.append(first, cell(lag(f.difference_seconds), `num ${f.difference_seconds > 0 ? 'timing_violation' : ''}`),
+      cell(f.asset || '(empty)'), cell(f.feature || '(empty)'), cell(f.decision_id || '(empty)'),
+      cell(short(f.decision_time, f.decision_time_utc), '', f.decision_time), cell(short(f.available_time, f.available_time_utc), '', f.available_time),
+      cell(String(f.row), 'num'));
     tr.onclick = () => {
       selected = item;
       for (const row of $('evidence').children) {
@@ -915,7 +751,7 @@ function drawTable() {
     };
     return tr;
   }));
-  $('showing').textContent = `Showing ${shown.length.toLocaleString('en')} of ${plural(flat.length, 'finding')}` +
+  $('showing').textContent = `${shown.length.toLocaleString('en')}/${plural(flat.length, 'finding')}` +
     (matches.length < flat.length ? ` · ${matches.length.toLocaleString('en')} match` : '') +
     (matches.length > LIMIT ? ` · display limit ${LIMIT}; exports include all` : '');
   $('filters').hidden = $('table-wrap').hidden = !flat.length;
@@ -930,26 +766,18 @@ function drawDetail() {
   drawAssessments();
   const {f, issue} = selected;
   const about = result.report.reference[issue.code];
-  $('drawer-title').textContent = `CSV row ${f.row}`;
-  $('detail-kind').textContent = `${CATEGORY[issue.category]}: ${about.label}`;
+  $('drawer-title').textContent = `row ${f.row}`;
+  $('detail-kind').textContent = `${issue.code} · ${about.label}`;
   $('detail-kind').className = issue.category;
   $('detail-sentence').textContent = issue.detail;
   for (const key of ['why', 'verify', 'unknown']) $('detail-' + key).textContent = about[key];
-  const times = [['Decision', f.decision_time, f.decision_time_utc], ['Feature available', f.available_time, f.available_time_utc]];
-  if (f.difference_seconds !== null && f.difference_seconds < 0) times.reverse();
-  $('timeline').hidden = f.difference_seconds === null;
-  $('timeline').replaceChildren(...times.map(([name, raw]) => {
-    const li = el('li');
-    li.append(el('b', name), el('span', raw, 'mono'));
-    return li;
-  }));
-  const utc = (raw, value) => !raw ? '(empty)' : value ? `${raw}\nUTC ${value.replace('+00:00', 'Z')}` : `${raw} (not readable)`;
+  const utc = (raw, value) => !raw ? '(empty)' : value ? (/(Z|\+00:00)$/i.test(raw) ? raw : `${raw}\nUTC ${value.replace('+00:00', 'Z')}`) : `${raw} (not readable)`;
   $('detail-list').replaceChildren(...[
-    ['Decision ID', f.decision_id || '(empty)'], ['Asset', f.asset || '(empty)'], ['Feature', f.feature || '(empty)'],
-    ['Decision', utc(f.decision_time, f.decision_time_utc), 'time'],
-    ['Available', utc(f.available_time, f.available_time_utc), 'time'],
-    ['Difference', f.difference_seconds === null ? 'Not calculable' : f.difference_seconds === 0 ? 'Same instant' : `Available ${span(f.difference_seconds)} ${f.difference_seconds > 0 ? 'after' : 'before'} decision`],
-    ['Row findings', f.issues.map(i => i.code).join(', ')]
+    ['decision', utc(f.decision_time, f.decision_time_utc), 'time'],
+    ['available', utc(f.available_time, f.available_time_utc), 'time'],
+    ['lag', lag(f.difference_seconds), 'time'],
+    ['id', f.decision_id || '(empty)'], ['asset', f.asset || '(empty)'], ['feature', f.feature || '(empty)'],
+    ['all', f.issues.map(i => i.code).join(', '), 'time']
   ].flatMap(([term, value, cls]) => [el('dt', term), el('dd', value, cls)]));
 }
 $('search').oninput = drawTable;
@@ -1238,7 +1066,6 @@ function save(name, type, text) {
 function downloaded(format) {
   exported.add(format);
   log('Export', `${DEMO ? 'Sample activity: ' : ''}${format} download started`, plural(flat.length, 'finding') + ' included');
-  drawWorkflow();
 }
 $('export-menu').addEventListener('click', () => closeMenus());
 $('download-json').onclick = () => { downloaded('JSON'); save('asof-report.json', 'application/json', result.stored ? result.stored.json : JSON.stringify(result.report, null, 2) + '\n'); };

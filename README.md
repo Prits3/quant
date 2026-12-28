@@ -18,7 +18,7 @@ To look without installing anything, open [`site/index.html`](site/index.html) f
 
 ## Agent review (optional)
 
-![The agent map after a live run on synthetic data, with one agent's cited findings open](docs/agents.png)
+![The agent view with scripted stand-in agents (no AI), one agent's cited findings open](docs/agents.png)
 
 One-time setup, then start the app from the virtual environment:
 
@@ -28,7 +28,7 @@ ant auth login     # or set ANTHROPIC_API_KEY
 .venv/bin/python app.py
 ```
 
-`ant` is the [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). The startup line says whether agent review is on, and why if not. Run an audit, open **Agent review**, tick the consent box, then **Start agent review**.
+`ant` is the [Anthropic CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). The startup line says whether agent review is on, and why if not. Run an audit, open **Agents**, tick the consent box, then **Start agent review**.
 
 | Agent | Role |
 |---|---|
@@ -50,7 +50,7 @@ ant auth login     # or set ANTHROPIC_API_KEY
 
 ## Evidence memo
 
-**Evidence memo** in the toolbar downloads one self-contained page to share: which inputs arrived too late, which could not be verified, what to check before relying on the result, what would change that conclusion, the assumptions and the missing information. Statements about the data link to the rows, which are reproduced after the first page. It is written by fixed rules from the audit, not by AI. See [the sample memo](examples/evidence-memo.html) (download it, then open in a browser).
+**Memo** in the header downloads one self-contained page to share: which inputs arrived too late, which could not be verified, what to check before relying on the result, what would change that conclusion, the assumptions and the missing information. Statements about the data link to the rows, which are reproduced after the first page. It is written by fixed rules from the audit, not by AI. See [the sample memo](examples/evidence-memo.html) (download it, then open in a browser).
 
 The memo can only speak for the timestamps you supply. It does not know what was decided or why. It contains rows from your file, so share it only with people who may see them.
 
@@ -60,18 +60,18 @@ python3 audit.py examples/energy_features.csv --memo-output memo.html --output r
 
 ## The screen
 
-One workspace: a dataset toolbar (**Change dataset**, **Settings**, **Run audit**, **Export**), a workflow strip (*Load → Validate → Audit → Review → Export*), a row summary and the findings table. Selecting a finding opens its timestamps, explanation and source row beside the table. **Agent review** and **Reports** are separate views; **Help** holds the examples and limits. A completed step means processing finished, not that the data passed.
+A dense, single-screen layout: one header line (**Findings · Agents · Reports**, the file, **Open**, **Settings**, **Run**, **Memo**, **Export**), a one-line row count and the findings table. **lag** is available minus decision, so a positive number arrived too late. Select a row for its timestamps and explanation.
 
-![A completed audit of the sample file](docs/workflow.png)
+![The findings table for the sample file](docs/workflow.png)
 
 ## 60-second walkthrough
 
-1. Click **Explore sample**. It loads the synthetic file and audits it; no model is called.
+1. Click **Load sample**. It loads the synthetic file and audits it; no model is called.
 2. Select the first finding: CSV row 3, both timestamps, and *Available 2 hours after decision*.
 3. Read why it matters, what record to check and what is still unknown.
 4. Select the others: unknown availability, a 74-hour-old forecast, a feature selected twice.
-5. In **Settings** set the buffer to `5`, then **Run audit**: a price that arrived 2 seconds before the decision is flagged too.
-6. Download the **Evidence memo** to share, or **Export** the findings CSV and JSON report.
+5. In **Settings** set the buffer to `5`, then **Run**: a price that arrived 2 seconds before the decision is flagged too.
+6. Download the **Memo** to share, or **Export** the findings CSV and JSON report.
 
 ## Samples and reports (synthetic)
 

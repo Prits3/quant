@@ -26,10 +26,10 @@ const server = http.createServer((req, res) => {
     page.on('request', r => requests.push(`${r.method()} ${r.url()}`));
     await page.goto(url);
     const text = s => page.locator(s).innerText();
-    check(`${label}: labelled as sample demo`, (await text('.banner')).includes('Interactive sample demo') && (await text('.banner')).includes('does not audit uploads'));
+    check(`${label}: labelled as sample demo`, (await text('.banner')).includes('Sample demo') && (await text('.banner')).includes('does not audit uploads'));
     check(`${label}: no upload, run or settings controls`, !(await page.isVisible('#choose')) && !(await page.isVisible('#run')) && !(await page.isVisible('#settings-button')) && !(await page.isVisible('#nav-agents')));
-    check(`${label}: flawed sample preloaded`, await page.locator('#evidence tr').count() === 4 && (await text('#run-meta')).includes('synthetic data'));
-    check(`${label}: workflow and sample activity`, (await page.locator('.stage.complete').count()) === 3 && (await page.locator('.stage.review').count()) === 1 && (await page.textContent('#activity')).includes('precomputed report shown') && !(await page.textContent('#activity')).includes('Audit started'));
+    check(`${label}: flawed sample preloaded`, await page.locator('#evidence tr').count() === 4 && await page.isVisible('#synthetic'));
+    check(`${label}: sample activity`, (await page.textContent('#activity')).includes('precomputed report shown') && !(await page.textContent('#activity')).includes('Audit started'));
     await page.click('#help-button');
     check(`${label}: run instructions present`, (await text('#help')).includes('python3 app.py'));
     await page.click('#help-close');

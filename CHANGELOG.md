@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 2026-12-28
+
+- Denser desk-style screen: one header line, check codes, signed lag, compact UTC timestamps, one-line counts.
+- Removed the workflow strip, sidebar and most explanatory text. Help and the evidence memo are unchanged.
+
 ## 0.6.0 — 2026-12-27
 
 - Added 2026-12-28: `integrations/alpaca_live.py` records live public crypto prices with observed arrival times.
