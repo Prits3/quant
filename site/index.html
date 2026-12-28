@@ -113,6 +113,10 @@ dd.time{font:12px var(--mono)}
 .view{padding:10px 12px}
 #research-next{flex:1 1 320px;min-width:0}
 #research-next small{display:block;font-weight:400;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#research-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+#research-project{max-width:100%;min-width:0}
+#research-job.failed{color:var(--red)}#research-job.running,#research-job.queued{color:var(--accent)}
+#research-activity{margin:4px 0;padding-left:18px;font-size:11.5px;max-height:140px;overflow:auto}
 #research-steps{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
 #research-steps button{white-space:normal;text-align:left;min-width:120px;padding:3px 10px}
 #research-steps button small{display:block;font:11px var(--mono);color:var(--muted)}
@@ -306,11 +310,25 @@ td button,button.link{min-height:0}
 
 <section id="research" class="view" aria-label="Research run" hidden>
   <div class="agent-bar">
-    <div id="research-next" aria-live="polite"><b>Check your feature code for use of future rows.</b><small>Open a run.json written by research.py, or load a recorded sample.</small></div>
+    <div id="research-next" aria-live="polite"><b>Check your feature code for use of future rows.</b><small class="local-only">Select a project and run the check, or load a recorded sample.</small><small class="demo-only">Recorded samples only. Nothing runs on this page.</small></div>
     <button id="research-open" class="primary local-only" type="button">Open run.json</button>
     <button id="research-sample-flawed" type="button">Flawed sample</button>
     <button id="research-sample-reviewed" type="button">Reviewed sample</button>
     <input id="research-file" class="sr" type="file" accept=".json,application/json" tabindex="-1" aria-label="Run file">
+  </div>
+  <div id="research-exec" class="local-only">
+    <div id="research-actions">
+      <label for="research-project">Project</label>
+      <select id="research-project"></select>
+      <button id="research-check" type="button">Run check</button>
+      <button id="research-experiment" type="button">Run experiment</button>
+      <button id="research-review" type="button">Agent review</button>
+      <button id="research-finalize" type="button">Score holdout once</button>
+    </div>
+    <label class="consent" id="research-consent-row" hidden><input id="research-consent" type="checkbox"><span id="research-consent-text"></span></label>
+    <p id="research-hint" class="note"></p>
+    <p id="research-job" role="status"></p>
+    <details id="research-log" hidden><summary>Activity</summary><ol id="research-activity" class="mono"></ol></details>
   </div>
   <p id="research-error" class="error" role="alert"></p>
   <div id="research-run" hidden>
@@ -810,6 +828,7 @@ function exportPanel(run) {
 }
 function drawResearch() {
   const run = research;
+  drawExecution();
   $('research-run').hidden = !run;
   if (!run) return;
   const title = el('b', `Next: ${run.next.task}`);
@@ -830,10 +849,11 @@ function drawResearch() {
 }
 function openResearch(text) {
   $('research-error').textContent = '';
+  if (!DEMO) { researchPoll++; clearTimeout(researchTimer); $('research-project').value = ''; researchJob = null; }
   try {
     const run = JSON.parse(text);
     if (run?.format !== 'asof-research/1') throw Error('This is not a run.json written by research.py.');
-    research = run; researchStep = 'check'; researchAgent = null;
+    research = run; researchStep = 'check'; researchAgent = null; researchSource = null; researchStale = false;
     drawResearch();
     log('Research', 'Run file opened', `${run.name}: ${RESEARCH_STATUS[run.check.status]}`);
   } catch (e) {
@@ -847,6 +867,126 @@ async function researchSample(name) {
   try { openResearch(DEMO ? DEMO.research[name] : await fetchText(`/research/${name}`)); }
   catch (e) { $('research-error').textContent = e.message; }
 }
+// ---- running registered projects (local app only) -----------------------
+let projects = [], researchAgents = null, researchSource = null, researchStale = false, researchJob = null;
+let researchPoll = 0, researchBusy = false;
+const active = job => job && (job.status === 'queued' || job.status === 'running');
+function blocked(action) {
+  const id = $('research-project').value;
+  if (!id) return 'Select a project.';
+  if (researchBusy || active(researchJob)) return 'A job is in progress.';
+  if (action === 'check') return '';
+  const run = researchSource === id ? research : null;
+  if (!run || researchStale) return 'Run the check first.';
+  if (run.experiment?.holdout) return 'The holdout is scored, so the configuration is frozen. Run the check again to start over.';
+  if (action === 'review') return researchAgents?.available ? (researchAgents.live && !$('research-consent').checked ? 'Tick the consent box to request a review.' : '') : `Agent review is off. ${researchAgents?.reason || ''}`;
+  if (run.check.status !== 'no_change_detected') return 'Experiments are blocked until the check reports no change.';
+  if (action === 'finalize' && !run.experiment) return 'Run the experiment first.';
+  return '';
+}
+function drawExecution() {
+  if (DEMO) return;
+  const reasons = [];
+  for (const action of ['check', 'experiment', 'review', 'finalize']) {
+    const why = blocked(action);
+    $(`research-${action}`).disabled = !!why;
+    $(`research-${action}`).title = why;
+    reasons.push(why);
+  }
+  $('research-project').disabled = researchBusy;
+  $('research-hint').textContent = researchStale ? 'The adapter or data changed since this run. Run the check again.'
+    : [reasons[1], reasons[2]].find(Boolean) || '';
+  const job = researchJob, line = $('research-job');
+  const last = job?.activity?.at(-1)?.message;
+  line.className = job?.status || '';
+  const text = !job ? '' : `${job.action}: ${job.status}. ${job.status === 'failed' ? job.error : job.status === 'completed' ? '' : last}`.trim();
+  if (line.textContent !== text) line.textContent = text;
+  $('research-log').hidden = !job;
+  $('research-activity').replaceChildren(...(job?.activity || []).map(a => el('li', `${a.time.slice(11, 19)}Z ${a.message}`)));
+}
+// Shows what is on disk for the selected project; keeps a sample or opened file untouched while nothing exists.
+async function refreshProject(follow) {
+  const id = $('research-project').value, poll = ++researchPoll;
+  clearTimeout(researchTimer);
+  if (!id) return;
+  let state;
+  try {
+    const response = await fetch(`/research/projects/${encodeURIComponent(id)}`);
+    state = await response.json();
+    if (!response.ok) throw Error(state.error);
+  } catch (e) {
+    if (poll !== researchPoll) return;
+    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach AsOf. Is app.py still running?' : e.message;
+    if (active(researchJob)) researchTimer = setTimeout(() => refreshProject(follow), 2000);
+    return;
+  }
+  if (poll !== researchPoll || id !== $('research-project').value) return;
+  $('research-error').textContent = '';
+  const finished = active(researchJob) && !active(state.job);
+  researchJob = state.job;
+  researchStale = state.stale;
+  if (state.run) {
+    if (researchSource !== id) { researchStep = 'check'; researchAgent = null; }
+    research = state.run; researchSource = id;
+  } else if (researchSource !== id) { research = null; researchSource = id; }
+  // The finished run may already have been fetched while the job was still marked running.
+  if (finished) researchStep = {experiment: 'experiment', finalize: 'experiment', review: 'review'}[state.job.action] || 'check';
+  if (finished) log('Research', `${state.job.action} ${state.job.status}`, state.job.error || state.job.project);
+  drawResearch();
+  if (active(state.job)) researchTimer = setTimeout(() => refreshProject(follow), 400);
+}
+let researchTimer = 0;
+async function startJob(action) {
+  researchBusy = true;               // set before the request, so a second click cannot start a second job
+  drawExecution();
+  $('research-error').textContent = '';
+  const id = $('research-project').value;
+  try {
+    const response = await post('/research/jobs', JSON.stringify({project: id, action, consent: $('research-consent').checked}));
+    const body = await response.json();
+    if (!response.ok) throw Error(body.error);
+    researchJob = body;
+    if (action === 'review') $('research-consent').checked = false;
+    log('Research', `${action} requested`, id);
+  } catch (e) {
+    researchBusy = false;
+    drawExecution();
+    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach AsOf. Is app.py still running?' : e.message;
+    return;
+  }
+  researchBusy = false;
+  refreshProject(true);
+}
+async function loadProjects() {
+  try {
+    const body = await (await fetch('/research/projects')).json();
+    projects = body.projects; researchAgents = body.agents;
+  } catch { $('research-error').textContent = 'Could not load the registered projects from the local server.'; return; }
+  const select = $('research-project');
+  select.replaceChildren(el('option', 'Select a project…'), ...projects.map(p => {
+    const option = el('option', p.bundled ? p.name : `${p.name} (${p.adapter}, ${p.data})`);
+    option.value = p.id;
+    return option;
+  }));
+  select.firstChild.value = '';
+  const running = projects.find(p => active(p.job));
+  if (running) { select.value = running.id; researchJob = running.job; refreshProject(true); }
+  $('research-consent-row').hidden = !(researchAgents.available && researchAgents.live);
+  if (researchAgents.available) {
+    $('research-consent-text').textContent = researchAgents.live
+      ? `Send column names, counts and summary metrics to ${researchAgents.provider} (cap $${researchAgents.budget_usd.toFixed(2)} per review)` : '';
+    if (!researchAgents.live) $('research-review').textContent = 'Agent review (scripted, no AI)';
+  }
+  drawExecution();
+}
+$('research-project').onchange = () => {
+  research = null; researchSource = null; researchJob = null; researchStale = false;
+  $('research-consent').checked = false;
+  drawResearch();
+  refreshProject(true);
+};
+$('research-consent').onchange = drawExecution;
+for (const action of ['check', 'experiment', 'review', 'finalize']) $(`research-${action}`).onclick = () => startJob(action);
 $('research-open').onclick = () => $('research-file').click();
 $('research-file').onchange = async () => {
   const file = $('research-file').files[0];
@@ -1304,7 +1444,7 @@ $('template').onclick = async () => {
 if (DEMO) {
   $('activity-title').textContent = 'Sample activity';
   showSample('energy_features.csv');
-} else loadAgentConfig();
+} else { loadAgentConfig(); loadProjects(); }
 syncButtons();
 </script>
 </body>

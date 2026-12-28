@@ -2,6 +2,7 @@
 """Check trading features for future-data dependency, then run bounded chronological experiments.
 
     python3 research.py demo                                       bundled synthetic examples
+    python3 research.py register --adapter A.py --data D.csv       make it selectable in the app
     python3 research.py check --adapter A.py --data D.csv          future-data and availability checks
     python3 research.py experiment --run asof_runs/NAME            development folds only
     python3 research.py review --run asof_runs/NAME                model agents (costs money)
@@ -62,7 +63,9 @@ def save(folder, run):
     folder.mkdir(parents=True, exist_ok=True)
     run['next'] = next_action(run, shown(folder))
     run['report_markdown'] = markdown(run)
-    (folder / 'run.json').write_text(json.dumps(run, indent=1) + '\n', encoding='utf-8')
+    temporary = folder / 'run.json.tmp'                      # the app may be reading run.json
+    temporary.write_text(json.dumps(run, indent=1) + '\n', encoding='utf-8')
+    temporary.replace(folder / 'run.json')
     (folder / 'report.md').write_text(run['report_markdown'], encoding='utf-8')
 
 
@@ -243,7 +246,7 @@ def evidence_for(run):
     return ids
 
 
-def review(folder, agents):
+def review(folder, agents, notify=None):
     from research_agents import PROPOSAL_SCHEMA, REVIEW_SCHEMA, verify_claims
     from swarm import AgentError
     run = load(folder)
@@ -256,6 +259,8 @@ def review(folder, agents):
         if action is None:
             return None
         started = time.perf_counter()
+        if notify:
+            notify(f'{name} ({kind}) running')
         try:
             entry['output'], entry['usage'] = action()
             entry['status'] = 'completed'
@@ -264,7 +269,7 @@ def review(folder, agents):
         except Exception as exc:  # a malformed model reply must not lose the run
             entry['status'], entry['error'] = 'failed', f'Unexpected {type(exc).__name__}.'
         entry['seconds'] = round(time.perf_counter() - started, 2)
-        print(f"  {name} ({kind}): {entry['status']} {entry['error']}".rstrip(), flush=True)
+        (notify or (lambda text: print('  ' + text, flush=True)))(f"{name} ({kind}): {entry['status']} {entry['error']}".rstrip())
         return entry['output']
 
     clean = run['check']['status'] == 'no_change_detected'
@@ -496,8 +501,28 @@ def main(argv=None):
             p.add_argument('--candidates', help='JSON list of up to two {name, alpha, features, train_window}')
         if command == 'review':
             p.add_argument('--budget', type=float, default=LIVE_BUDGET, help='USD cap for this review')
+    r = sub.add_parser('register', help='make an adapter and dataset selectable in the local app')
+    r.add_argument('--adapter', required=True)
+    r.add_argument('--data', required=True)
+    r.add_argument('--name')
+    u = sub.add_parser('unregister')
+    u.add_argument('id')
     args = parser.parse_args(argv)
     try:
+        if args.command in ('register', 'unregister'):
+            import research_jobs
+            try:
+                if args.command == 'register':
+                    ident = research_jobs.register(args.adapter, args.data, args.name)
+                    print(f'Registered "{ident}". Open the app, choose Research and select it. It will run with '
+                          f'this folder and this Python ({sys.executable}).')
+                else:
+                    research_jobs.unregister(args.id)
+                    print(f'Removed "{args.id}".')
+                return 0
+            except research_jobs.Refused as exc:
+                print(exc, file=sys.stderr)
+                return 2
         if args.command == 'demo':
             return demo(args.out)
         if args.command in ('check', 'run'):

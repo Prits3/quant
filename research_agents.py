@@ -81,6 +81,27 @@ class ClaudeAgents:
             raise AgentError('The model returned output that could not be parsed.') from None
 
 
+class ScriptedAgents:
+    """SCRIPTED stand-ins with no model and no network. For tests and clearly labelled demonstrations."""
+    live, model, name = False, None, 'Scripted fixture (no AI)'
+
+    def __init__(self, budget_usd=1.0, fail=None):
+        self.budget, self.fail = Budget(budget_usd), fail
+
+    def ask(self, role, payload, schema):
+        time.sleep(0.6)
+        if role == self.fail:
+            raise AgentError('Provider error 529 (scripted failure).')
+        usage = {'input_tokens': 0, 'output_tokens': 0, 'cost_usd': 0.0}
+        if role == 'proposer':
+            return {'observations': 'Scripted text, not an analysis.', 'candidates': [
+                {'name': 'scripted-a', 'alpha': 10, 'features': [], 'train_window': 0, 'rationale': 'Scripted.'}]}, usage
+        key = 'check.changed_values'
+        return {'conclusion': 'Scripted text, not an analysis.', 'claims': [
+            {'claim': 'Scripted claim citing the check.', 'verdict': 'uncertain',
+             'evidence': [{'id': key, 'value': payload['evidence'][key]}]}]}, usage
+
+
 def verify_claims(claims, evidence):
     """Compare each cited value with the record. A claim with a wrong or no citation is not verified."""
     checked = []

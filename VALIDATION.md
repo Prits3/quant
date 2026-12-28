@@ -6,12 +6,14 @@ Run on 28 December 2026 on macOS.
 
 | Command | Result |
 |---|---|
-| `.venv/bin/python -m unittest discover -s tests` (with pandas) | 125 passed |
-| `python3 -m unittest discover -s tests` (no pandas) | 125 run, 1 skipped |
-| `cd tests/browser && BROWSER_CHANNEL=chrome npm test` | 93/93 app, 60/60 static demo |
+| `.venv/bin/python -m unittest discover -s tests` (with pandas) | 133 passed |
+| `python3 -m unittest discover -s tests` (no pandas) | 133 run, 1 skipped |
+| `cd tests/browser && BROWSER_CHANNEL=chrome npm test` | 93/93 audit app, 23/23 research journey (scripted agents), 60/60 static demo |
 | `python3 research.py demo` | three injected defects reported on synthetic stock, crypto and FX; trailing features not reported |
 
 Live agents: `research.py run --live` on synthetic data, `claude-opus-5-6`, proposer and reviewer completed; $0.0417 of a $0.40 cap; all cited values matched the record. The recorded run is [sample-reviewed-run.json](examples/research/sample-reviewed-run.json). An earlier run of the same kind ($0.043) was replaced after a version change. No provider failure was exercised live; failures are tested with scripted agents.
+
+Through the app's Research view, with live agents (`--agent-budget 0.40`): check, experiment, review and holdout completed in one browser session, $0.0379 for the review; the [recording](docs/walkthrough.gif) shows it. An earlier attempt ($0.0407) completed the review and then exposed a view that did not switch steps, fixed before the recording. A registered private project also ran its check through the app with its own interpreter.
 
 Real integration (a private gold-futures forecaster; adapter not included): its production and research close-price feature functions, 178,920 values at 8 cutoffs on 1,257 stored daily closes, no change detected. Its driver joins and intraday features were not tested.
 

@@ -10,7 +10,9 @@ python3 research.py demo
 
 Python 3.10+, nothing to install, no model calls. It runs a clean and a deliberately flawed pipeline on **synthetic** stock, crypto and FX data, catches a negative shift, a centred rolling window and full-dataset normalisation, leaves the trailing window alone, and writes a report with a command that reproduces each finding.
 
-[Recording of the view](docs/research.gif)
+Or do it in the app: `python3 app.py`, open http://127.0.0.1:8765, choose **Research**, pick an example and press **Run check**.
+
+[Recording of the whole journey](docs/walkthrough.gif)
 
 ## Check your own function
 
@@ -31,6 +33,8 @@ def compute_features(data):
 
 ```bash
 python3 research.py check --adapter my_adapter.py --data prices.csv
+# or make it selectable in the app
+python3 research.py register --adapter my_adapter.py --data prices.csv
 ```
 
 The function runs on the full dataset, then again on the data cut off at several past points. A value up to a cutoff that changes when later rows are removed is reported as a **potential future-data dependency**. The [research guide](docs/RESEARCH.md) covers the adapter, experiments, the holdout, agents and the limits. [adapter_template.py](examples/research/adapter_template.py) is the file to copy.

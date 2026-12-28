@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from audit import MAX_CSV_BYTES, SettingError, audit, findings_csv
 from memo import build_memo
+from research_jobs import PROJECTS, Busy, Jobs, Refused
 from swarm import BUDGET_USD, FixtureProvider, RunManager
 
 ROOT = Path(__file__).resolve().parent
@@ -54,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, json.dumps(self.server.agents.config()))
         if self.path.startswith('/agents/runs/'):
             return self.agent_get()
+        if self.path == '/research/projects' or self.path.startswith('/research/projects/'):
+            return self.research_get()
         if self.path not in FILES:
             return self.fail(404, 'Not found')
         name, content_type = FILES[self.path]
@@ -84,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(403, 'Origin rejected')
         if self.path.startswith('/agents/runs'):
             return self.agent_post(body)
+        if self.path == '/research/jobs':
+            return self.research_post(body)
         if self.path not in ('/audit', '/export-csv', '/memo'):
             return self.fail(404, 'Not found')
         try:
@@ -105,6 +110,35 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # Never drop the connection or echo uploaded values.
             print(f'Audit error: {type(exc).__name__}', file=sys.stderr)
             self.fail(500, 'The audit could not be completed.')
+
+    def research_get(self):
+        try:
+            if self.path == '/research/projects':
+                body = {'projects': self.server.jobs.listing(), 'agents': self.server.jobs.agents}
+            else:
+                body = self.server.jobs.state(self.path.rsplit('/', 1)[1])
+            self.respond(200, json.dumps(body))
+        except Refused as exc:
+            self.fail(404, str(exc))
+
+    def research_post(self, body):
+        # A JSON content type forces a preflight, so another website cannot run anything.
+        if not self.headers.get('Content-Type', '').startswith('application/json'):
+            return self.fail(415, 'Send JSON.')
+        try:
+            data = json.loads(body)
+            if not isinstance(data, dict) or set(data) - {'project', 'action', 'consent'} \
+                    or not isinstance(data.get('project'), str) or not isinstance(data.get('action'), str):
+                raise Refused('Send a project id and an action only.')
+            job = self.server.jobs.start(data['project'], data['action'], data.get('consent', False))
+            self.respond(200, json.dumps(job))
+        except Busy as exc:
+            self.fail(409, str(exc))
+        except (ValueError, RecursionError) as exc:
+            self.fail(400, str(exc))
+        except Exception as exc:
+            print(f'Research job error: {type(exc).__name__}', file=sys.stderr)
+            self.fail(500, 'The job could not be started.')
 
     def agent_run(self):
         parts = self.path.split('/')  # ['', 'agents', 'runs', id, action]
@@ -153,9 +187,10 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Do not log uploaded feature values.
 
 
-def make_server(port=PORT, agents=None):
+def make_server(port=PORT, agents=None, jobs=None):
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.agents = agents or RunManager(unavailable='Agent review was not configured for this server.')
+    server.jobs = jobs or Jobs(server.agents.config())
     return server
 
 
@@ -165,14 +200,18 @@ def main():
     p.add_argument('--agent-budget', type=float, default=BUDGET_USD, help='USD cap per agent run (default: 1.00)')
     p.add_argument('--fixture-agents', action='store_true',
                    help='SCRIPTED agents with no AI, for demonstrations and tests')
-    p.add_argument('--fixture-fail-once', choices=['inspector', 'availability', 'leakage'], help=argparse.SUPPRESS)
+    p.add_argument('--fixture-fail-once', choices=['inspector', 'availability', 'leakage', 'proposer'], help=argparse.SUPPRESS)
+    p.add_argument('--runs-dir', help='where the app writes research runs (default: asof_runs in each project folder)')
+    p.add_argument('--projects-file', help='list of registered research projects (default: asof_projects.json)')
     args = p.parse_args()
     if not 0 < args.agent_budget <= 20:
         p.error('--agent-budget must be above 0 and at most 20.')
     agents = (RunManager(FixtureProvider(delay=1.0, fail_once=filter(None, [args.fixture_fail_once])), budget=args.agent_budget) if args.fixture_agents
               else RunManager.live(args.agent_budget))
+    jobs = Jobs(agents.config(), projects=args.projects_file or PROJECTS, runs_dir=args.runs_dir,
+                fail_once='proposer' if args.fixture_agents and args.fixture_fail_once == 'proposer' else None)
     try:
-        server = make_server(args.port, agents)
+        server = make_server(args.port, agents, jobs)
     except (OSError, OverflowError) as exc:
         p.error(f'Cannot listen on port {args.port}: {exc}. Try --port with another number.')
     print(f'AsOf running at http://127.0.0.1:{server.server_address[1]} | Ctrl+C to stop', flush=True)

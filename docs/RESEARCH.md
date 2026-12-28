@@ -1,6 +1,6 @@
 # Research guide: future-data checks and chronological experiments
 
-Workflow: **Connect → Check → Experiment → Review → Export**. Everything runs on your computer from `research.py`. The app's **Research** view displays a `run.json`; it never executes Python.
+Workflow: **Connect → Check → Experiment → Review → Export**. Everything runs on your computer, from the app's **Research** view or from `research.py`.
 
 > Your adapter is ordinary Python run with your permissions. Run only code you trust.
 
@@ -21,6 +21,26 @@ Copy [adapter_template.py](../examples/research/adapter_template.py).
 | `CONFIG` | optional | Fixed settings, recorded in the report |
 
 Set `TARGET_COLUMNS`, `ATOL`, `RTOL` once in the file so every run is the same. Install pandas with `pip install -r requirements-research.txt` only if your adapter uses it, and run `research.py` with the Python that has your own packages.
+
+## In the app
+
+![Recording: a flawed example flagged, then a clean one taken through experiment, agent review and holdout](walkthrough.gif)
+
+```bash
+python3 research.py register --adapter my_adapter.py --data prices.csv --name "my signal"
+python3 app.py            # open http://127.0.0.1:8765 and choose Research
+```
+
+The six bundled examples are already listed. Select a project, then **Run check**, **Run experiment**, **Agent review** (optional) and **Score holdout once**. Download the report and run file under **Export**. Request a review before scoring the holdout: scoring freezes the configuration until you run the check again.
+
+- Registering is the only way to add a project, and only the command line can do it. The browser sends a project id, an action and your consent; never a path, a command or code.
+- A project runs in the folder you registered it from, with that Python. Register from your project's virtual environment to get its packages. Results go to `asof_runs/app-<id>/` there.
+- One job runs at a time; others wait as *queued*. A project cannot be started twice. A job is stopped after 10 minutes.
+- Jobs are forgotten when the app restarts; results on disk are not.
+- `python3 research.py unregister <id>` removes a project. The list is `asof_projects.json` beside the app.
+- Anyone who can use your computer's local ports can start a registered project. Do not expose the app to a network.
+
+The static demo shows recorded samples only.
 
 ## Check
 

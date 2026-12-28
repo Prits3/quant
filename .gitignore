@@ -23,3 +23,4 @@ alpaca_run/
 .run/
 asof_runs/
 holdout_ledger.json
+asof_projects.json

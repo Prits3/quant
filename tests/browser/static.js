@@ -55,7 +55,7 @@ const server = http.createServer((req, res) => {
     await page.click('#change'); await page.click('#demo');
     check(`${label}: switch back to flawed`, (await text('#outcome-title')) === 'Issues detected');
     await page.click('#nav-research');
-    check(`${label}: research offers samples only`, !(await page.isVisible('#research-open')));
+    check(`${label}: research offers samples only, nothing can run`, !(await page.isVisible('#research-open')) && !(await page.isVisible('#research-exec')) && !(await page.isVisible('#research-check')) && (await text('#research-next')).includes('Nothing runs on this page'));
     await page.click('#research-sample-flawed');
     await page.locator('#research-run').waitFor();
     const panel = () => text('#research-panel');
