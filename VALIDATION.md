@@ -2,6 +2,22 @@
 
 Run on 28 December 2026 on macOS.
 
+## Real provider failures and blind-spot checks (2026-12-28)
+
+Against the live Anthropic API through the research review code:
+
+| Failure | Observed |
+|---|---|
+| Rejected API key | 401 shown per step, $0 charged |
+| Unknown model | 404 shown per step, $0 charged |
+| Reply cut off (16-token limit) | "stopped early (max_tokens)", $0.012 |
+| Request abandoned at a 0.3 s limit | timed out; counted at worst case ($0.11 of a $0.20 cap), so the next step was refused before sending |
+| Normal request afterwards | completed |
+
+In every case the code steps still ran and no key or response body reached the report. A rejected key was also run through the app's job path and the audit Agents tab. The run found a wrong number in the timeout message, since fixed (checked with a test, not another live call). Rate limits (429), overload (529) and server errors could not be triggered and remain tested only with scripted agents.
+
+`ROW_STAMP = 'open'` and the column warnings are tested on generated data. They narrow, and do not close, those two blind spots. 138 Python tests passed; browser 93/93, 23/23, 60/60.
+
 ## 0.10.0 research workflow (2026-12-28)
 
 | Command | Result |

@@ -244,6 +244,67 @@ class WorkflowTest(Base):
             self.assertEqual(run('missing.py'), 2)
 
 
+class ScreenTest(Base):
+    def prices(self, extra=''):
+        import math
+        import random
+        rng, price, rows = random.Random(7), 100.0, []
+        for i in range(300):
+            opened = price
+            price *= math.exp(rng.gauss(0, 0.01))
+            rows.append([(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=i)).isoformat(), opened, price])
+        lines = ['timestamp,open,close' + (',' + extra if extra else '')]
+        for i, (t, o, c) in enumerate(rows):
+            later = rows[i + 1][2] if i + 1 < len(rows) else None
+            values = {'next_close': later, 'edge': None if later is None else (later / c - 1) * 3 + 1,
+                      'lag_close': rows[i - 1][2] if i else None}
+            lines.append(','.join([t, str(o), str(c)] + ['' if values[n] is None else str(values[n])
+                                                         for n in filter(None, extra.split(','))]))
+        return self.write('prices.csv', '\n'.join(lines) + '\n')
+
+    def check(self, column, stamp='', extra=''):
+        path = self.adapter(stamp + f'''
+def compute_features(data):
+    return [{{"timestamp": r["timestamp"], "f": {column}}} for i, r in enumerate(data)]
+''')
+        return fc.run_check(path, self.prices(extra))
+
+    def test_open_stamped_bars_using_their_own_close_are_reported(self):
+        uses_close = self.check('r["close"]', 'ROW_STAMP = "open"')
+        self.assertEqual(uses_close['status'], 'potential_dependency')
+        self.assertEqual(uses_close['findings_total'], 0)   # truncation alone cannot see it
+        self.assertEqual(len(uses_close['row_stamp']['findings']), len(uses_close['cutoffs']))
+        for column in ('r["open"]', 'data[i - 1]["close"] if i else None'):
+            self.assertEqual(self.check(column, 'ROW_STAMP = "open"')['status'], 'no_change_detected')
+
+    def test_row_timing_is_never_guessed(self):
+        self.assertEqual(self.check('r["close"]')['row_stamp']['status'], 'not_assessed')
+        self.assertEqual(self.check('r["close"]', 'ROW_STAMP = "close"')['status'], 'no_change_detected')
+        with self.assertRaisesRegex(fc.CheckError, 'ROW_STAMP'):
+            self.check('r["close"]', 'ROW_STAMP = "Open"')
+
+    def test_precomputed_future_columns_warn_and_honest_ones_do_not(self):
+        for extra in ('next_close', 'edge'):
+            result = self.check('r["close"]', extra=extra)
+            self.assertIn(extra, [w['column'] for w in result['warnings']], extra)
+            self.assertEqual(result['status'], 'no_change_detected')   # a warning, not a finding
+        self.assertEqual(self.check('r["close"]', extra='lag_close')['warnings'], [])
+        self.assertEqual(self.check('r["close"]')['warnings'], [])
+
+    @unittest.skipUnless(pandas, 'pandas not installed')
+    def test_open_stamped_check_with_pandas(self):
+        path = self.adapter('''
+            import pandas as pd
+            ROW_STAMP = "open"
+            def load_data(path):
+                return pd.read_csv(path, parse_dates=["timestamp"], index_col="timestamp")
+            def compute_features(data):
+                return pd.DataFrame({"now": data["close"], "before": data["close"].shift(1)})
+        ''')
+        result = fc.run_check(path, self.prices())
+        self.assertEqual({f['column'] for f in result['row_stamp']['findings']}, {'now'})
+
+
 class CustomModelTest(Base):
     def run_clean(self, extra, task='regression'):
         text = (EXAMPLES / 'clean_adapter.py').read_text().replace("TASK = 'regression'", f"TASK = '{task}'")
@@ -325,6 +386,19 @@ class AgentTest(Base):
         run = self.review(Scripted(), 'flawed_adapter.py')
         self.assertIsNone(run['experiment'])
         self.assertEqual([s['status'] for s in run['review']['steps']], ['skipped', 'skipped', 'completed', 'completed'])
+
+    def test_a_timeout_names_the_limit_that_applied_and_is_charged(self):
+        import research_agents
+
+        class Slow:
+            def _request(self, params, cancel, deadline):
+                raise AgentError('Timed out after 180 seconds.')
+
+        agents = research_agents.ClaudeAgents.__new__(research_agents.ClaudeAgents)
+        agents.provider, agents.budget = Slow(), Budget(1.0)
+        with self.assertRaisesRegex(AgentError, f'after {research_agents.DEADLINE} seconds'):
+            agents.ask('proposer', {}, research_agents.PROPOSAL_SCHEMA)
+        self.assertGreater(agents.budget.spent, 0)
 
     def test_claim_needs_a_matching_citation(self):
         claims = verify_claims([{'evidence': []}, {'evidence': [{'id': 'x', 'value': 1}]}], {'y': 1})

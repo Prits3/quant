@@ -18,6 +18,8 @@ Copy [adapter_template.py](../examples/research/adapter_template.py).
 | `target(data)`, `HORIZON`, `TASK` | experiments | Label per timestamp, rows it looks ahead, `regression` or `classification` |
 | `fit(X, y, config)`, `predict(model, X)` | optional | Your model. Otherwise a small ridge regression written in this repository |
 | `availability(data)` | optional | Rows in the [audit contract](INTEGRATION.md), only with genuine arrival times |
+| `ROW_STAMP` | recommended | `'close'` if a row's timestamp is when it was complete, `'open'` if it is when the bar started |
+| `KNOWN_AT_STAMP` | with `'open'` | Columns already known at the stamp (default `['open']`) |
 | `CONFIG` | optional | Fixed settings, recorded in the report |
 
 Set `TARGET_COLUMNS`, `ATOL`, `RTOL` once in the file so every run is the same. Install pandas with `pip install -r requirements-research.txt` only if your adapter uses it, and run `research.py` with the Python that has your own packages.
@@ -58,7 +60,11 @@ Exit status: `0` no change detected, `1` potential dependency, `2` could not be 
 
 **Boundary effects.** Rows are only removed from the end, so warm-up periods are unaffected. A resampled or calendar value labelled at the *start* of its period (a daily figure stamped 00:00 on hourly data) is incomplete when a cutoff falls inside the period, so it is reported. That is real look-ahead if you use it before the period ends. Labelled at the period end, the unfinished bar falls after the cutoff and is not compared, so a leak inside it would not show. A leak that only matters when later data contains a new extreme may need more cutoffs (`--cutoffs 30`).
 
-**What it cannot see.** Bars stamped at open time and used as if complete; columns in your file already computed with future data; revised values; survivorship and universe selection; data your function reads from somewhere other than its argument (detected only when obvious); look-ahead that happens not to change any value at the tested cutoffs.
+**Open-time bars.** With `ROW_STAMP = 'open'`, a decision for row *t* is taken to happen at *t*. At each cutoff the values not yet known in that row are altered, and any output for the row that moves is reported as a potential dependency, which blocks experiments. If you actually decide after the bar closes, stamp your rows at the close instead.
+
+**Column warnings.** quant also looks for dataset columns that equal or track later rows, and for columns or features correlated with your target at 0.5 or more. These are warnings only.
+
+**What it cannot see.** Open-time bars you did not declare; precomputed future data that is weak or transformed enough to pass the warnings; revised values; survivorship and universe selection; data your function reads from somewhere other than its argument (detected only when obvious); look-ahead that happens not to change any value at the tested cutoffs.
 
 ## Experiment
 

@@ -70,6 +70,8 @@ class ClaudeAgents:
         except AgentError as exc:
             if str(exc).startswith(('Could not reach', 'Provider error')):
                 cost = 0.0
+            if str(exc).startswith('Timed out'):   # the shared transport names the audit agents' limit
+                raise AgentError(f'Timed out after {DEADLINE} seconds. It is counted at its worst-case cost.') from None
             raise
         finally:
             self.budget.settle(worst, cost)

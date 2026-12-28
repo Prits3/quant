@@ -13,6 +13,9 @@ TASK = 'regression'          # or 'classification' (target 0 or 1)
 TARGET_COLUMNS = ['target']  # label columns: removed from the data and never compared
 ATOL, RTOL = 1e-9, 1e-9      # differences within these are equal
 CONFIG = {'window': 10}      # fixed settings, recorded in the report
+ROW_STAMP = 'close'          # what a row's timestamp means: 'close' (row complete) or 'open' (bar just started).
+                             # CHECK THIS: many data vendors stamp bars at their open time.
+# KNOWN_AT_STAMP = ['open']  # with 'open': the columns already known at that moment
 
 
 def load_data(path):

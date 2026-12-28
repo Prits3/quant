@@ -49,7 +49,7 @@ python3 research.py register --adapter my_adapter.py --data prices.csv
 
 The function runs on the full dataset, then again on the data cut off at several past points. A value up to a cutoff that changes when later rows are removed is reported as a **potential future-data dependency**. The [research guide](docs/RESEARCH.md) covers the adapter, experiments, the holdout, agents and the limits. [adapter_template.py](examples/research/adapter_template.py) is the file to copy.
 
-**Know what a clean result means.** It means no change was seen at the tested cutoffs. It does not show the code is free of look-ahead: bars stamped at their open time, precomputed columns that already contain future information, revised data and survivorship are all invisible to it.
+**Know what a clean result means.** It means no change was seen at the tested cutoffs. It does not show the code is free of look-ahead: revised data and survivorship are invisible to it. Bars stamped at their open time are tested only if your adapter says so (`ROW_STAMP = 'open'`), and columns precomputed from future data only raise heuristic warnings, which can miss them.
 
 The idea is not new: [Freqtrade's lookahead-analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) compares backtests on sliced data for Freqtrade strategies. What this adds is running it on a plain function, without moving your code into a framework.
 

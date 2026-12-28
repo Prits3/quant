@@ -2,6 +2,7 @@
 
 ## 0.10.0
 
+- `ROW_STAMP = 'open'` tests whether features use values of a bar that has not finished. Heuristic warnings for columns that look computed from later rows.
 - The project is now called **quant** (formerly AsOf). File, module and command names are unchanged.
 - `research.py`: future-data dependency test for your own `compute_features(data)`, with cutoffs, tolerances and a reproduction command per finding.
 - Chronological experiments: purged walk-forward folds, a baseline and up to two candidates, a holdout scored once, and a check that the target stays within its declared horizon.

@@ -16,6 +16,8 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+import screens
+
 DEFAULT_CUTOFFS = 8
 EXAMPLES_PER_GROUP = 3     # findings kept per changed column and cutoff; all are counted
 MISSING, ABSENT = 'missing', 'row not produced'
@@ -280,15 +282,67 @@ def run_check(adapter_path, data_path, *, atol=None, rtol=None, cutoffs=None, co
                                            'timestamp': key[0].isoformat(), 'key': list(key[1:]),
                                            'full': x, 'truncated': y})
 
+    result['row_stamp'] = row_stamp_check(adapter_path, adapter, data, times, chosen, selected, atol, rtol)
+    result['warnings'] = column_screen(adapter_path, adapter, data, times, full, selected)
+
     final = call(adapter_path, 'compute_features', data)
     if any(differences(full, final, sorted(set(full) | set(final)), selected, atol, rtol)):
         result.update(status='inconclusive', reason='The full-data result changed after the truncated runs: the function '
                       'keeps state between calls.')
     elif result['findings_total']:
         result['status'] = 'potential_dependency'
+    elif result['row_stamp']['status'] == 'potential_dependency':
+        result.update(status='potential_dependency', reason='Rows are stamped at their open time, and outputs use '
+                      'values of a row that is not complete yet: ' +
+                      ', '.join(sorted({f['column'] for f in result['row_stamp']['findings']})) + '.')
     elif not result['compared_cells']:
         result.update(status='inconclusive', reason='No output rows fall on or before the cutoffs.')
     return result
+
+
+def row_stamp_check(adapter_path, adapter, data, times, cutoffs, selected, atol, rtol):
+    """Only the user knows whether a row's timestamp is when it opened or when it was complete."""
+    declared = getattr(adapter, 'ROW_STAMP', None)
+    out = {'declared': declared, 'status': 'not_assessed', 'findings': [], 'note': ''}
+    if declared is None:
+        out['note'] = ("Not declared. If your bars are stamped at their OPEN time, set ROW_STAMP = 'open' so this "
+                       "can be tested; if at their close, set ROW_STAMP = 'close'.")
+        return out
+    if declared not in ('open', 'close'):
+        raise CheckError("ROW_STAMP must be 'open' or 'close'.")
+    if declared == 'close':
+        out.update(status='no_change_detected', note='Declared as stamped when complete. Not verified from the data.')
+        return out
+    keep = set(getattr(adapter, 'KNOWN_AT_STAMP', ['open'])) | {getattr(adapter, 'TIME_COLUMN', 'timestamp')}
+    for cutoff in cutoffs:
+        rows = prefix(data, sum(1 for t in times if t <= cutoff))
+        stamp = max(t for t in times if t <= cutoff)
+        real = call(adapter_path, 'compute_features', rows)
+        changed = call(adapter_path, 'compute_features', screens.altered(rows, times, stamp, keep))
+        keys = sorted(k for k in set(real) | set(changed) if k[0] == stamp)
+        for key, column, x, y in differences(real, changed, keys, selected, atol, rtol):
+            out['findings'].append({'timestamp': key[0].isoformat(), 'column': column, 'real_row': x, 'altered_row': y})
+    out.update(status='potential_dependency' if out['findings'] else 'no_change_detected',
+               note=f"Values other than {', '.join(sorted(keep))} were altered in the row being decided on.")
+    return out
+
+
+def column_screen(adapter_path, adapter, data, times, full, selected):
+    """Heuristic warnings. They never change the status."""
+    if len(set(times)) != len(times):
+        return []
+    time_column = getattr(adapter, 'TIME_COLUMN', 'timestamp')
+    columns = screens.numeric_columns(data, time_column)
+    recent = times[-screens.MAX_ROWS:]
+    outputs = {c: [screens._number(full.get((t,), {}).get(c)) for t in recent] for c in selected}
+    target = None
+    if callable(getattr(adapter, 'target', None)):
+        try:
+            table = call(adapter_path, 'target', data)
+            target = [screens._number(next(iter(table.get((t,), {}).values()), None)) for t in recent]
+        except CheckError:
+            target = None  # the experiment reports a broken target itself
+    return screens.suspicious_columns(columns, target, outputs, getattr(adapter, 'HORIZON', 1))
 
 
 def target_horizon_check(adapter_path, data, times, horizon, atol, rtol, count=5):

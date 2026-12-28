@@ -32,9 +32,10 @@ EXAMPLES = ROOT / 'examples' / 'research'
 LIVE_BUDGET = 0.75
 LIMITS = [
     'No change detected means none at the tested cutoffs, not that the code is free of look-ahead.',
-    'A row stamped t is assumed to be completely known at t. If your bars are stamped at their open time, using that '
-    "bar's close at t is look-ahead this test cannot see.",
-    'A column already in your dataset that was computed with future information looks unchanged under truncation.',
+    "Open-time bars are tested only if the adapter declares ROW_STAMP = 'open'. A wrong or missing declaration "
+    'cannot be detected from the data.',
+    'Columns already computed with future information look unchanged under truncation. The column warnings are '
+    'heuristics: they miss weak or transformed leaks and can flag honest columns.',
     'A resampled or calendar-period value labelled at the start of its period changes when a cutoff falls inside the '
     'period. That is reported; check whether your decisions really use it before the period ends.',
     'Only removing later rows is tested: not revised values, survivorship, universe selection, or label leakage '
@@ -361,6 +362,16 @@ def markdown(run):
                         for f in k['findings'][:20]])
         lines += ['', f"Examples only ({min(20, len(k['findings']))} of {k['findings_total']} changed values). "
                       f"Reproduce one:", '', '```bash', k['findings'][0]['reproduce'], '```', '']
+    stamp = k.get('row_stamp')
+    if stamp:
+        lines += ['## Row timestamps', '', f"{stamp['status'].replace('_', ' ')}. {stamp['note']}", '']
+        if stamp['findings']:
+            lines += table(['timestamp', 'column', 'with the real row', 'with the row altered'],
+                           [[f['timestamp'], f['column'], number(f['real_row']), number(f['altered_row'])]
+                            for f in stamp['findings'][:20]]) + ['']
+    if k.get('warnings'):
+        lines += ['## Columns to inspect (heuristic warnings, not findings)', '']
+        lines += table(['column', 'in', 'why'], [[w['column'], w['where'], w['message']] for w in k['warnings']]) + ['']
     lines += ['## Availability audit', '',
               f"{run['availability']['status']}. {run['availability'].get('reason', '')}".strip(), '']
     e = run.get('experiment')
@@ -426,6 +437,10 @@ def summary(run):
         print(f"  {column}: {s['changed']} values changed at {s['cutoffs']} of {len(k['cutoffs'])} cutoffs. "
               f"e.g. {example['timestamp']}: full {number(example['full'])}, truncated at {example['cutoff']} "
               f"{number(example['truncated'])}\n    reproduce: {example['reproduce']}")
+    for warning in k.get('warnings', []):
+        print(f"  warning, {warning['where']} column {warning['column']}: {warning['message']}")
+    if k.get('row_stamp', {}).get('status') == 'not_assessed':
+        print(f"  row timestamps: {k['row_stamp']['note']}")
     e = run.get('experiment')
     if e:
         print(f"  experiment: {e['verdict']}")

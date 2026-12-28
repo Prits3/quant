@@ -761,6 +761,14 @@ function checkPanel(run) {
         $('research-reproduce').textContent = k.findings[i].reproduce;
       }), el('p', `Examples per column and cutoff are listed. Select one for its command.`, 'note'));
   }
+  const stamp = k.row_stamp;
+  if (stamp) {
+    out.push(el('h3', `Row timestamps: ${stamp.status.replace(/_/g, ' ')}`), el('p', stamp.note, 'note'));
+    if (stamp.findings.length) out.push(researchTable(['column', 'timestamp', 'with the real row', 'with the row altered'],
+      stamp.findings.map(f => [f.column, f.timestamp, f.real_row, f.altered_row])));
+  }
+  if (k.warnings?.length) out.push(el('h3', 'Columns to inspect (heuristic warnings, not findings)'),
+    researchTable(['column', 'in', 'why'], k.warnings.map(w => [w.column, w.where, w.message])));
   const command = el('pre', k.findings[0]?.reproduce ?? k.reproduce);
   command.id = 'research-reproduce';
   out.push(el('h3', 'Reproduce'), command);
