@@ -6,8 +6,8 @@ Run on 28 December 2026 on macOS.
 
 | Command | Result |
 |---|---|
-| `.venv/bin/python -m unittest discover -s tests` (with pandas) | 123 passed |
-| `python3 -m unittest discover -s tests` (no pandas) | 123 run, 1 skipped |
+| `.venv/bin/python -m unittest discover -s tests` (with pandas) | 125 passed |
+| `python3 -m unittest discover -s tests` (no pandas) | 125 run, 1 skipped |
 | `cd tests/browser && BROWSER_CHANNEL=chrome npm test` | 93/93 app, 60/60 static demo |
 | `python3 research.py demo` | three injected defects reported on synthetic stock, crypto and FX; trailing features not reported |
 

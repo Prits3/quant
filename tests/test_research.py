@@ -244,6 +244,37 @@ class WorkflowTest(Base):
             self.assertEqual(run('missing.py'), 2)
 
 
+class CustomModelTest(Base):
+    def run_clean(self, extra, task='regression'):
+        text = (EXAMPLES / 'clean_adapter.py').read_text().replace("TASK = 'regression'", f"TASK = '{task}'")
+        return quietly(research.pipeline, self.write('mine.py', text + textwrap.dedent(extra)), STOCK, self.tmp / 'm')
+
+    def test_your_own_fit_and_predict_are_used(self):
+        run = self.run_clean("""
+            def fit(X, y, config):
+                return 0.25
+            def predict(model, X):
+                return [model] * len(X)
+        """)
+        experiment = run['experiment']
+        self.assertEqual(experiment['model'], 'adapter fit()/predict()')
+        self.assertGreater(experiment['holdout']['selected']['mae'], 0.2)
+        self.assertLess(experiment['holdout']['baseline']['mae'], 0.1)
+
+    def test_classification_reports_its_own_metrics(self):
+        run = self.run_clean("""
+            def target(data):
+                close = [row['close'] for row in data]
+                return [{'timestamp': row['timestamp'],
+                         'target': float(close[i + 1] > close[i]) if i + 1 < len(close) else None}
+                        for i, row in enumerate(data)]
+        """, 'classification')
+        holdout = run['experiment']['holdout']
+        self.assertEqual(run['experiment']['primary_metric'], 'brier')
+        self.assertEqual(set(holdout['selected']), {'brier', 'accuracy', 'balanced_accuracy'})
+        self.assertEqual(holdout['baseline']['balanced_accuracy'], 0.5)
+
+
 class Scripted:
     """No model. Records what it was shown."""
     live, model, name = False, None, 'Scripted stand-in (no AI)'
