@@ -4,7 +4,7 @@ AsOf checks one thing: **had each input your pipeline used actually arrived by t
 
 ## Two calls
 
-Python 3.10+, standard library only. Put the AsOf folder on the path (`PYTHONPATH=/path/to/AsOf`, or `sys.path.append`). There is no pip package yet.
+Python 3.10+ (the `python3` built into macOS is often 3.9 and is refused at import), standard library only. Put the AsOf folder on the path (`PYTHONPATH=/path/to/AsOf`, or `sys.path.append`). There is no pip package yet.
 
 ```python
 from asof_recorder import Recorder, summarize
