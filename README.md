@@ -1,10 +1,51 @@
-# AsOf: could your model actually know that?
+# AsOf: does your trading feature code use future rows?
 
-**Check whether the inputs used by your trading or research pipeline were available at the relevant decision time.** A local tool for any market or asset; connect a pipeline with the [integration guide](docs/INTEGRATION.md).
+**Catch look-ahead bias in your own Python feature or signal function, then test it with chronological (time-series) validation.** A local research tool for trading ML: point-in-time data checks, future-data dependency tests and a reproducible report. Any instrument, any market.
+
+![The Research view: a flawed synthetic pipeline with the changed columns, timestamps, full-data and truncated-data values](docs/research.png)
+
+```bash
+python3 research.py demo
+```
+
+Python 3.10+, nothing to install, no model calls. It runs a clean and a deliberately flawed pipeline on **synthetic** stock, crypto and FX data, catches a negative shift, a centred rolling window and full-dataset normalisation, leaves the trailing window alone, and writes a report with a command that reproduces each finding.
+
+[Recording of the view](docs/research.gif)
+
+## Check your own function
+
+```python
+# my_adapter.py
+import pandas as pd
+from my_project.features import make_features      # your existing function
+
+ATOL, RTOL = 1e-9, 1e-9
+TARGET_COLUMNS = ['target']
+
+def load_data(path):
+    return pd.read_csv(path, parse_dates=['timestamp'], index_col='timestamp')
+
+def compute_features(data):
+    return make_features(data)
+```
+
+```bash
+python3 research.py check --adapter my_adapter.py --data prices.csv
+```
+
+The function runs on the full dataset, then again on the data cut off at several past points. A value up to a cutoff that changes when later rows are removed is reported as a **potential future-data dependency**. The [research guide](docs/RESEARCH.md) covers the adapter, experiments, the holdout, agents and the limits. [adapter_template.py](examples/research/adapter_template.py) is the file to copy.
+
+**Know what a clean result means.** It means no change was seen at the tested cutoffs. It does not show the code is free of look-ahead: bars stamped at their open time, precomputed columns that already contain future information, revised data and survivorship are all invisible to it.
+
+The idea is not new: [Freqtrade's lookahead-analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) compares backtests on sliced data for Freqtrade strategies. What this adds is running it on a plain function, without moving your code into a framework.
+
+## The second check: did the data arrive in time?
+
+A separate audit answers a different question: was each feature version your model used **available** when it decided? It needs genuine arrival times, from a CSV or the two-call [Recorder](docs/INTEGRATION.md). The rest of this page is about that audit.
 
 ![The sample demo: the findings table with the evidence for row 3 open](docs/desktop.png)
 
-For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. The audit uses the Python 3.10+ standard library and plain HTML/CSS/JavaScript: nothing to install, no external services, no AI. An **optional** agent review adds Claude agents that examine the findings.
+For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. It uses the Python standard library and plain HTML/CSS/JavaScript: no external services, no AI. An **optional** agent review adds Claude agents that examine the findings.
 
 ## Quick start
 
@@ -45,6 +86,8 @@ ant auth login     # or set ANTHROPIC_API_KEY
 - Finding results come from the engine. An agent claim is *confirmed* only where the engine found a timing violation; otherwise it is lowered to *possible* or *unknown*.
 - Every cited cell is compared with the file by code. A mismatch marks the claim *unsupported*, whatever the reviewer says.
 - Agents have two read-only tools, can read at most 60 rows of seven allowed columns, and are told to treat cell text as data. On large files they see only part; the report states how much.
+
+Research runs have their own two agents; see the [research guide](docs/RESEARCH.md#agents).
 
 **Cost and data.** Model `claude-opus-5-6`, billed to your account, capped at $1.00 per run (`--agent-budget`). The cap reserves the worst case before each request. A cancelled request is charged at its worst case. Excerpts go to Anthropic (this model requires 30-day data retention); do not use it on data you may not share. Calls opt into the provider's server-side model fallback for refusals.
 
@@ -168,11 +211,11 @@ python3 integrations/alpaca_live.py --minutes 5
 
 Records Alpaca's public crypto prices as they arrive (no API key, no orders) and writes two CSV files to `alpaca_run/`: the quotes actually in hand at each decision, and a backtest-style join on one-minute bar stamps, which uses bars before they are complete. Open each in AsOf. The arrival times are observed; the decisions are stand-ins made by the script, so a clean live file is expected and says nothing about a real pipeline.
 
-## What it cannot establish
+## What the availability audit cannot establish
 
 It checks the metadata you supply. It cannot show the timestamps are true, see rows missing from your export, detect training leakage, survivorship bias or other look-ahead, estimate profit or certify a backtest.
 
-The example files are synthetic. One real integration exists, a separate gold-futures forecasting project; no other market or pipeline has been validated with real records. Demand has not been validated.
+The example files are synthetic. Both checks have been run on one real project, a separate gold-futures forecaster; no other market or pipeline has been validated with real records. No outside user has tried it.
 
 ## Related work
 

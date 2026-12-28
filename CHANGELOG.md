@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- `research.py`: future-data dependency test for your own `compute_features(data)`, with cutoffs, tolerances and a reproduction command per finding.
+- Chronological experiments: purged walk-forward folds, a baseline and up to two candidates, a holdout scored once, and a check that the target stays within its declared horizon.
+- Optional proposer and reviewer agents around deterministic execution.
+- **Research** view in the app and static demo; synthetic stock, crypto and FX examples.
+
 ## 0.9.0 — 2026-12-28
 
 - `asof_recorder.Recorder`: `receive()` and `decide()` record arrival times, content versions and cutoffs; `audit()` writes the report, findings and memo.

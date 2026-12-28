@@ -1,0 +1,452 @@
+{
+ "format": "asof-research/1",
+ "asof_version": "0.10.0",
+ "created": "2026-12-28T20:25:23+00:00",
+ "name": "clean_adapter",
+ "connect": {
+  "adapter": "examples/research/clean_adapter.py",
+  "adapter_sha256": "bb4ceb552dc30cb610ac4e0e97ab7cbe2ca9b95446bff9077dd3b9ff84130810",
+  "function": "compute_features",
+  "data": "examples/research/data/synthetic_study.csv",
+  "data_sha256": "7defd09bbbe06c7489236b56ccb8102bca90f04ad6b398abd93da43681dde212",
+  "rows": 700,
+  "first": "2022-01-03T21:00:00+00:00",
+  "last": "2024-09-06T21:00:00+00:00",
+  "task": "regression",
+  "horizon": 1,
+  "config": {},
+  "synthetic": true,
+  "note": "Controlled example: every feature at t uses closes up to t only."
+ },
+ "check": {
+  "status": "no_change_detected",
+  "reason": "",
+  "atol": 1e-09,
+  "rtol": 1e-09,
+  "cutoffs": [
+   "2022-10-24T21:00:00+00:00",
+   "2023-01-25T21:00:00+00:00",
+   "2023-04-28T21:00:00+00:00",
+   "2023-08-01T21:00:00+00:00",
+   "2023-11-02T21:00:00+00:00",
+   "2024-02-05T21:00:00+00:00",
+   "2024-05-08T21:00:00+00:00",
+   "2024-08-09T21:00:00+00:00"
+  ],
+  "columns": [
+   "return_1",
+   "momentum_5",
+   "mean_ratio_10"
+  ],
+  "excluded_columns": [
+   "target"
+  ],
+  "compared_cells": 10692,
+  "findings_total": 0,
+  "by_column": {},
+  "findings": [],
+  "reproduce": ".venv/bin/python research.py check --adapter examples/research/clean_adapter.py --data examples/research/data/synthetic_study.csv --atol 1e-09 --rtol 1e-09",
+  "seconds": 0.044
+ },
+ "availability": {
+  "status": "not_assessed",
+  "reason": "The adapter declares no availability metadata. The future-data test does not need it."
+ },
+ "experiment": {
+  "status": "completed",
+  "task": "regression",
+  "horizon_rows": 1,
+  "primary_metric": "rmse",
+  "model": "built-in ridge regression",
+  "seed": "none needed: ridge is deterministic",
+  "features": [
+   "return_1",
+   "momentum_5",
+   "mean_ratio_10"
+  ],
+  "rows_without_features_or_target": 10,
+  "splits": {
+   "development": {
+    "start": "2022-01-14T21:00:00+00:00",
+    "end": "2024-02-23T21:00:00+00:00",
+    "n": 551
+   },
+   "holdout": {
+    "start": "2024-02-27T21:00:00+00:00",
+    "end": "2024-09-05T21:00:00+00:00",
+    "n": 138
+   },
+   "folds": [
+    {
+     "train": {
+      "start": "2022-01-14T21:00:00+00:00",
+      "end": "2023-02-01T21:00:00+00:00",
+      "n": 274
+     },
+     "scored": {
+      "start": "2023-02-03T21:00:00+00:00",
+      "end": "2023-06-12T21:00:00+00:00",
+      "n": 92
+     }
+    },
+    {
+     "train": {
+      "start": "2022-01-14T21:00:00+00:00",
+      "end": "2023-06-09T21:00:00+00:00",
+      "n": 366
+     },
+     "scored": {
+      "start": "2023-06-13T21:00:00+00:00",
+      "end": "2023-10-18T21:00:00+00:00",
+      "n": 92
+     }
+    },
+    {
+     "train": {
+      "start": "2022-01-14T21:00:00+00:00",
+      "end": "2023-10-17T21:00:00+00:00",
+      "n": 458
+     },
+     "scored": {
+      "start": "2023-10-19T21:00:00+00:00",
+      "end": "2024-02-23T21:00:00+00:00",
+      "n": 92
+     }
+    }
+   ]
+  },
+  "candidate_origin": "proposed by the research agent",
+  "rejected_proposals": [],
+  "results": [
+   {
+    "name": "baseline",
+    "config": null,
+    "folds": [
+     {
+      "rmse": 0.010965787856814629,
+      "mae": 0.008541293467932195
+     },
+     {
+      "rmse": 0.009867236640682323,
+      "mae": 0.007814198513914655
+     },
+     {
+      "rmse": 0.009863705405081694,
+      "mae": 0.00738846798808951
+     }
+    ],
+    "mean": {
+     "rmse": 0.01023224330085955,
+     "mae": 0.007914653323312119
+    },
+    "std": {
+     "rmse": 0.0005186963331820258,
+     "mae": 0.0004759692029896753
+    }
+   },
+   {
+    "name": "ridge_return_1_only",
+    "config": {
+     "name": "ridge_return_1_only",
+     "alpha": 10.0,
+     "features": [
+      "return_1"
+     ],
+     "train_window": 0
+    },
+    "folds": [
+     {
+      "rmse": 0.01084298490565016,
+      "mae": 0.008468215539729682
+     },
+     {
+      "rmse": 0.009777292077448062,
+      "mae": 0.007709893497160451
+     },
+     {
+      "rmse": 0.009792172119170519,
+      "mae": 0.007426836475942931
+     }
+    ],
+    "mean": {
+     "rmse": 0.010137483034089581,
+     "mae": 0.007868315170944355
+    },
+    "std": {
+     "rmse": 0.0004989021427040421,
+     "mae": 0.00043965187642551386
+    }
+   },
+   {
+    "name": "ridge_all_strong_shrinkage",
+    "config": {
+     "name": "ridge_all_strong_shrinkage",
+     "alpha": 1000.0,
+     "features": [],
+     "train_window": 0
+    },
+    "folds": [
+     {
+      "rmse": 0.010923139023128012,
+      "mae": 0.008520136255423536
+     },
+     {
+      "rmse": 0.009825708965946044,
+      "mae": 0.007768877486335599
+     },
+     {
+      "rmse": 0.009822518448427183,
+      "mae": 0.0073947317150747085
+     }
+    ],
+    "mean": {
+     "rmse": 0.01019045547916708,
+     "mae": 0.007894581818944615
+    },
+    "std": {
+     "rmse": 0.0005180871397386562,
+     "mae": 0.000467963694665122
+    }
+   }
+  ],
+  "selected": "ridge_return_1_only",
+  "verdict": "ridge_return_1_only has the lowest mean rmse; it beat the baseline in 3 of 3 folds",
+  "selected_minus_baseline": -9.476026676996825e-05,
+  "holdout": {
+   "period": {
+    "start": "2024-02-27T21:00:00+00:00",
+    "end": "2024-09-05T21:00:00+00:00",
+    "n": 138
+   },
+   "scored_at": "2026-12-28T20:25:36+00:00",
+   "config": {
+    "name": "ridge_return_1_only",
+    "alpha": 10.0,
+    "features": [
+     "return_1"
+    ],
+    "train_window": 0
+   },
+   "selected": {
+    "rmse": 0.010726659823898348,
+    "mae": 0.00840719594444549
+   },
+   "baseline": {
+    "rmse": 0.01087557871816966,
+    "mae": 0.008553515622921963
+   },
+   "frozen_sha256": "57c7823ced87bf676866d11afb0aff3fcd39f369c20f76e1deb29c38cd854465",
+   "repeat_of_recorded_result": false
+  },
+  "seconds": 0.03
+ },
+ "review": {
+  "provider": "Anthropic API",
+  "model": "claude-opus-5-6",
+  "live": true,
+  "recorded": "2026-12-28T20:25:36+00:00",
+  "budget_usd": 0.4,
+  "spent_usd": 0.0417,
+  "steps": [
+   {
+    "name": "Research proposer",
+    "kind": "LLM agent",
+    "depends_on": [],
+    "status": "completed",
+    "seconds": 4.89,
+    "usage": {
+     "input_tokens": 1042,
+     "output_tokens": 469,
+     "cost_usd": 0.0135,
+     "request_id": "msg_011CiUkWUhLLK4KEot99rTAQ"
+    },
+    "output": {
+     "observations": "The check reports no_change_detected for all three features across 8 cutoffs, with 0 findings; this does not prove the absence of leakage, and availability was not assessed. There are 700 rows (551 development, 138 holdout) with a 1-row horizon. On the first training window, return_1 has a weak positive correlation with the target (0.1323), while momentum_5 (0.0062) and mean_ratio_10 (0.0072) are near zero. These are single-window, univariate figures and may not persist. No model scores are provided, so nothing yet shows an improvement over the training-mean baseline.",
+     "candidates": [
+      {
+       "name": "ridge_return_1_only",
+       "alpha": 10,
+       "features": [
+        "return_1"
+       ],
+       "train_window": 0,
+       "rationale": "Tests whether the only feature with a visible first-window correlation (0.1323) beats the training mean out of sample. One feature and all training rows keep estimation variance low. The effect of alpha depends on feature scaling, which the evidence does not state."
+      },
+      {
+       "name": "ridge_all_strong_shrinkage",
+       "alpha": 1000,
+       "features": [],
+       "train_window": 0,
+       "rationale": "Tests whether momentum_5 and mean_ratio_10 add joint information despite near-zero univariate correlations. A larger alpha limits overfitting from weak and possibly overlapping features; if it does not beat the single-feature model, prefer the simpler one."
+      }
+     ]
+    },
+    "error": ""
+   },
+   {
+    "name": "Experiment executor",
+    "kind": "code",
+    "depends_on": [
+     "Research proposer"
+    ],
+    "status": "completed",
+    "seconds": 0.03,
+    "usage": null,
+    "output": {
+     "selected": "ridge_return_1_only",
+     "verdict": "ridge_return_1_only has the lowest mean rmse; it beat the baseline in 3 of 3 folds"
+    },
+    "error": ""
+   },
+   {
+    "name": "Independent reviewer",
+    "kind": "LLM agent",
+    "depends_on": [
+     "Experiment executor"
+    ],
+    "status": "completed",
+    "seconds": 8.23,
+    "usage": {
+     "input_tokens": 1917,
+     "output_tokens": 1024,
+     "cost_usd": 0.0281,
+     "request_id": "msg_011CiUkWqJKWaXDJHKgym71t"
+    },
+    "output": {
+     "conclusion": "The ridge models beat the baseline by about 1% or less in mean RMSE. That gap is much smaller than the fold-to-fold spread, though its sign is the same in all three folds. This is at most a weak hint of signal in return_1. The holdout is unscored, data availability was not assessed, and no trading returns were simulated.",
+     "claims": [
+      {
+       "claim": "The return_1-only ridge has meaningfully better predictive skill than the baseline. Challenge: the mean RMSE gain is about 0.000095 (roughly 0.9%), around a fifth of the baseline's fold standard deviation, and it comes from 551 development rows with no significance test.",
+       "verdict": "uncertain",
+       "evidence": [
+        {
+         "id": "baseline.mean.rmse",
+         "value": 0.01023224330085955
+        },
+        {
+         "id": "ridge_return_1_only.mean.rmse",
+         "value": 0.010137483034089581
+        },
+        {
+         "id": "baseline.std.rmse",
+         "value": 0.0005186963331820258
+        },
+        {
+         "id": "samples.development",
+         "value": 551
+        }
+       ],
+       "citations": 4,
+       "mismatched": 0,
+       "verified": true
+      },
+      {
+       "claim": "The return_1-only ridge has lower RMSE than the baseline in every development fold. This holds, but three folds are too few to establish stability, and fold 1 is harder for both models by far more than the gap between them.",
+       "verdict": "supported",
+       "evidence": [
+        {
+         "id": "baseline.fold1.rmse",
+         "value": 0.010965787856814629
+        },
+        {
+         "id": "ridge_return_1_only.fold1.rmse",
+         "value": 0.01084298490565016
+        },
+        {
+         "id": "baseline.fold2.rmse",
+         "value": 0.009867236640682323
+        },
+        {
+         "id": "ridge_return_1_only.fold2.rmse",
+         "value": 0.009777292077448062
+        },
+        {
+         "id": "baseline.fold3.rmse",
+         "value": 0.009863705405081694
+        },
+        {
+         "id": "ridge_return_1_only.fold3.rmse",
+         "value": 0.009792172119170519
+        }
+       ],
+       "citations": 6,
+       "mismatched": 0,
+       "verified": true
+      },
+      {
+       "claim": "Adding momentum_5 and mean_ratio_10 improves on return_1 alone. Challenge: the all-feature model has higher mean RMSE and MAE than the return_1-only model. It also uses strong shrinkage, so the comparison does not isolate the value of the added features.",
+       "verdict": "not_supported",
+       "evidence": [
+        {
+         "id": "ridge_all_strong_shrinkage.mean.rmse",
+         "value": 0.01019045547916708
+        },
+        {
+         "id": "ridge_return_1_only.mean.rmse",
+         "value": 0.010137483034089581
+        },
+        {
+         "id": "ridge_all_strong_shrinkage.mean.mae",
+         "value": 0.007894581818944615
+        },
+        {
+         "id": "ridge_return_1_only.mean.mae",
+         "value": 0.007868315170944355
+        }
+       ],
+       "citations": 4,
+       "mismatched": 0,
+       "verified": true
+      },
+      {
+       "claim": "The clean truncation check proves the features are free of look-ahead. Challenge: it shows only that no values changed at the 8 tested cutoffs. Bar timestamp conventions, precomputed columns containing future information, revised values and label leakage inside fit() are not covered, and availability was not assessed.",
+       "verdict": "not_supported",
+       "evidence": [
+        {
+         "id": "check.changed_values",
+         "value": 0
+        },
+        {
+         "id": "check.cutoffs",
+         "value": 8
+        }
+       ],
+       "citations": 2,
+       "mismatched": 0,
+       "verified": true
+      }
+     ]
+    },
+    "error": ""
+   },
+   {
+    "name": "Coordinator",
+    "kind": "code",
+    "depends_on": [
+     "Independent reviewer"
+    ],
+    "status": "completed",
+    "seconds": 0.0,
+    "usage": null,
+    "output": {
+     "summary": "Assembled the report. Check findings are unchanged by agents."
+    },
+    "error": ""
+   }
+  ],
+  "status": "completed"
+ },
+ "limitations": [
+  "No change detected means none at the tested cutoffs, not that the code is free of look-ahead.",
+  "A row stamped t is assumed to be completely known at t. If your bars are stamped at their open time, using that bar's close at t is look-ahead this test cannot see.",
+  "A column already in your dataset that was computed with future information looks unchanged under truncation.",
+  "A resampled or calendar-period value labelled at the start of its period changes when a cutoff falls inside the period. That is reported; check whether your decisions really use it before the period ends.",
+  "Only removing later rows is tested: not revised values, survivorship, universe selection, or label leakage inside fit().",
+  "No trading returns, costs or execution are simulated."
+ ],
+ "next": {
+  "task": "Export the report",
+  "command": "open asof_runs/live-final/study/report.md"
+ },
+ "report_markdown": "# AsOf research run: clean_adapter\n\n**Synthetic data.** Any defect here was put in on purpose.\n\nControlled example: every feature at t uses closes up to t only.\n\n- Function: `compute_features` in `examples/research/clean_adapter.py` (sha256 bb4ceb552dc3)\n- Dataset: `examples/research/data/synthetic_study.csv`, 700 rows, 2022-01-03T21:00:00+00:00 to 2024-09-06T21:00:00+00:00 (sha256 7defd09bbbe0)\n- Tolerance: absolute 1e-09, relative 1e-09; excluded columns: target\n\n## Future-data dependency\n\n**No change detected at the tested cutoffs.**\n10692 values compared at 8 cutoffs in 0.044 s; 0 changed.\n\n## Availability audit\n\nnot_assessed. The adapter declares no availability metadata. The future-data test does not need it.\n\n## Experiment\n\nregression, target 1 row(s) ahead, built-in ridge regression; candidates proposed by the research agent. 0.03 s.\nDevelopment 2022-01-14T21:00:00+00:00 to 2024-02-23T21:00:00+00:00 (551 rows); holdout 2024-02-27T21:00:00+00:00 to 2024-09-05T21:00:00+00:00 (138 rows).\n\n| name | configuration | mean rmse | mean mae | rmse across folds |\n|---|---|---|---|---|\n| baseline | training mean | 0.0102322 | 0.00791465 | 0.0109658, 0.00986724, 0.00986371 |\n| ridge_return_1_only | alpha=10, features=return_1, window=all | 0.0101375 | 0.00786832 | 0.010843, 0.00977729, 0.00979217 |\n| ridge_all_strong_shrinkage | alpha=1000, features=all, window=all | 0.0101905 | 0.00789458 | 0.0109231, 0.00982571, 0.00982252 |\n\nridge_return_1_only has the lowest mean rmse; it beat the baseline in 3 of 3 folds.\n\n**Holdout** (scored once, frozen 57c7823ced87):\n\n| name | rmse | mae |\n|---|---|---|\n| ridge_return_1_only | 0.0107267 | 0.0084072 |\n| baseline | 0.0108756 | 0.00855352 |\n\n## Agent review\n\nLive calls: Anthropic API claude-opus-5-6, recorded 2026-12-28T20:25:36+00:00, $0.0417 of $0.4.\nThe agents saw development-period results only. Any holdout score was computed afterwards.\n\n| step | kind | status | seconds | tokens in/out | error |\n|---|---|---|---|---|---|\n| Research proposer | LLM agent | completed | 4.89 | 1042/469 |  |\n| Experiment executor | code | completed | 0.03 |  |  |\n| Independent reviewer | LLM agent | completed | 8.23 | 1917/1024 |  |\n| Coordinator | code | completed | 0.0 |  |  |\n\nProposer: The check reports no_change_detected for all three features across 8 cutoffs, with 0 findings; this does not prove the absence of leakage, and availability was not assessed. There are 700 rows (551 development, 138 holdout) with a 1-row horizon. On the first training window, return_1 has a weak positive correlation with the target (0.1323), while momentum_5 (0.0062) and mean_ratio_10 (0.0072) are near zero. These are single-window, univariate figures and may not persist. No model scores are provided, so nothing yet shows an improvement over the training-mean baseline.\n\nReviewer conclusion: The ridge models beat the baseline by about 1% or less in mean RMSE. That gap is much smaller than the fold-to-fold spread, though its sign is the same in all three folds. This is at most a weak hint of signal in return_1. The holdout is unscored, data availability was not assessed, and no trading returns were simulated.\n\n- The return_1-only ridge has meaningfully better predictive skill than the baseline. Challenge: the mean RMSE gain is about 0.000095 (roughly 0.9%), around a fifth of the baseline's fold standard deviation, and it comes from 551 development rows with no significance test. _(uncertain; 4 citation(s), values match the record)_\n- The return_1-only ridge has lower RMSE than the baseline in every development fold. This holds, but three folds are too few to establish stability, and fold 1 is harder for both models by far more than the gap between them. _(supported; 6 citation(s), values match the record)_\n- Adding momentum_5 and mean_ratio_10 improves on return_1 alone. Challenge: the all-feature model has higher mean RMSE and MAE than the return_1-only model. It also uses strong shrinkage, so the comparison does not isolate the value of the added features. _(not_supported; 4 citation(s), values match the record)_\n- The clean truncation check proves the features are free of look-ahead. Challenge: it shows only that no values changed at the 8 tested cutoffs. Bar timestamp conventions, precomputed columns containing future information, revised values and label leakage inside fit() are not covered, and availability was not assessed. _(not_supported; 2 citation(s), values match the record)_\n\n## Not assessed\n\n- No change detected means none at the tested cutoffs, not that the code is free of look-ahead.\n- A row stamped t is assumed to be completely known at t. If your bars are stamped at their open time, using that bar's close at t is look-ahead this test cannot see.\n- A column already in your dataset that was computed with future information looks unchanged under truncation.\n- A resampled or calendar-period value labelled at the start of its period changes when a cutoff falls inside the period. That is reported; check whether your decisions really use it before the period ends.\n- Only removing later rows is tested: not revised values, survivorship, universe selection, or label leakage inside fit().\n- No trading returns, costs or execution are simulated.\n\n## Reproduce\n\n```bash\n.venv/bin/python research.py check --adapter examples/research/clean_adapter.py --data examples/research/data/synthetic_study.csv --atol 1e-09 --rtol 1e-09\n```\n"
+}

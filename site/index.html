@@ -111,6 +111,16 @@ dd.time{font:12px var(--mono)}
 .claim b{display:block}
 
 .view{padding:10px 12px}
+#research-next{flex:1 1 320px;min-width:0}
+#research-next small{display:block;font-weight:400;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#research-steps{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#research-steps button{white-space:normal;text-align:left;min-width:120px;padding:3px 10px}
+#research-steps button small{display:block;font:11px var(--mono);color:var(--muted)}
+#research-steps button[aria-selected=true]{border-color:var(--text)}
+#research-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+#research-panel table{font:12px var(--mono);margin:6px 0}
+#research-panel tbody tr{cursor:default}
+#research-panel tbody tr.pick{cursor:pointer}
 .agent-bar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
 #current-action{font-weight:600;flex:1 1 300px;min-width:0}
 #current-action small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
@@ -187,6 +197,7 @@ td button,button.link{min-height:0}
     <button id="nav-workspace" type="button" aria-current="page">Findings</button>
     <button id="nav-agents" class="local-only" type="button">Agents <span id="nav-badge"></span></button>
     <button id="nav-reports" type="button">Reports</button>
+    <button id="nav-research" type="button">Research</button>
   </nav>
 <div id="toolbar" hidden>
   <span id="filename"></span><span id="rowcount" class="note"></span><span id="synthetic" class="tag" hidden>Synthetic</span>
@@ -291,6 +302,22 @@ td button,button.link{min-height:0}
   <details id="disclosure" hidden><summary>Provider, data sent and cost</summary><dl id="disclosure-list"></dl></details>
   <div id="board" class="map"></div>
   <details id="run-log" hidden><summary>Execution events</summary><ol id="run-events"></ol></details>
+</section>
+
+<section id="research" class="view" aria-label="Research run" hidden>
+  <div class="agent-bar">
+    <div id="research-next" aria-live="polite"><b>Check your feature code for use of future rows.</b><small>Open a run.json written by research.py, or load a recorded sample.</small></div>
+    <button id="research-open" class="primary local-only" type="button">Open run.json</button>
+    <button id="research-sample-flawed" type="button">Flawed sample</button>
+    <button id="research-sample-reviewed" type="button">Reviewed sample</button>
+    <input id="research-file" class="sr" type="file" accept=".json,application/json" tabindex="-1" aria-label="Run file">
+  </div>
+  <p id="research-error" class="error" role="alert"></p>
+  <div id="research-run" hidden>
+    <p id="research-title" class="note"></p>
+    <div id="research-steps" role="tablist" aria-label="Workflow"></div>
+    <div id="research-panel" role="tabpanel"></div>
+  </div>
 </section>
 
 <section id="view-reports" class="view" aria-label="Reports" hidden>
@@ -578,11 +605,12 @@ function drawShell() {
   $('upload').hidden = !uploading;
   $('loaded').style.display = uploading ? 'none' : 'contents';
   $('upload-back').hidden = !dataset;
-  $('toolbar').hidden = !dataset || (uploading && view === 'workspace');
+  $('toolbar').hidden = !dataset || (uploading && view === 'workspace') || view === 'research';
   $('view-workspace').style.display = view === 'workspace' ? 'contents' : 'none';
   $('swarm').hidden = view !== 'agents';
   $('view-reports').hidden = view !== 'reports';
-  for (const [id, name] of [['nav-workspace', 'workspace'], ['nav-agents', 'agents'], ['nav-reports', 'reports']]) {
+  $('research').hidden = view !== 'research';
+  for (const [id, name] of [['nav-workspace', 'workspace'], ['nav-agents', 'agents'], ['nav-reports', 'reports'], ['nav-research', 'research']]) {
     if (view === name) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
   $('filename').textContent = $('filename').title = dataset ? dataset.name : '';
@@ -664,6 +692,171 @@ document.addEventListener('keydown', e => {
 $('nav-workspace').onclick = () => show('workspace');
 $('nav-agents').onclick = () => show('agents');
 $('nav-reports').onclick = () => show('reports');
+$('nav-research').onclick = () => show('research');
+
+// ---- research runs: displays run.json from research.py; nothing is computed or executed here ----
+let research = null, researchStep = 'check', researchAgent = null;
+const RESEARCH_STATUS = {potential_dependency: 'potential future-data dependency', no_change_detected: 'no change detected',
+  inconclusive: 'inconclusive'};
+const brief = v => typeof v === 'number' ? String(Number(v.toPrecision(6))) : String(v);
+function researchTable(headers, rows, onPick) {
+  const wrap = el('div', undefined, 'scroll'), t = el('table'), head = el('tr'), body = el('tbody');
+  head.append(...headers.map(h => el('th', h)));
+  rows.forEach((cells, i) => {
+    const tr = el('tr');
+    tr.append(...cells.map(c => el('td', brief(c))));
+    if (onPick) {
+      const button = el('button', brief(cells[0]), 'link');
+      button.type = 'button';
+      tr.firstChild.replaceChildren(button);
+      tr.className = 'pick';
+      tr.onclick = () => onPick(i);
+    }
+    body.append(tr);
+  });
+  const thead = el('thead');
+  thead.append(head);
+  t.append(thead, body);
+  wrap.append(t);
+  return wrap;
+}
+function researchStates(run) {
+  const e = run.experiment, r = run.review;
+  return [['connect', 'Connect', `${run.connect.rows} rows`], ['check', 'Check', RESEARCH_STATUS[run.check.status]],
+    ['experiment', 'Experiment', !e ? (run.check.status === 'no_change_detected' ? 'not run' : 'blocked') : e.holdout ? 'holdout scored' : 'development only'],
+    ['review', 'Review', !r ? 'not run' : `${r.live ? 'recorded' : 'scripted'} · ${r.status}`],
+    ['export', 'Export', 'report.md · run.json']];
+}
+function connectPanel(run) {
+  const c = run.connect;
+  return [el('h3', 'Inputs'), researchTable(['field', 'value'], [['function', `${c.function} in ${c.adapter}`], ['dataset', c.data],
+    ['rows', c.rows], ['period', `${c.first} to ${c.last}`], ['task', c.task], ['target horizon (rows)', c.horizon ?? 'not set'],
+    ['configuration', JSON.stringify(c.config)], ['adapter sha256', c.adapter_sha256.slice(0, 16)], ['data sha256', c.data_sha256.slice(0, 16)]]),
+    el('p', 'Your adapter runs from the command line on your computer. This page never executes Python.', 'note')];
+}
+function checkPanel(run) {
+  const k = run.check, out = [el('h3', `${RESEARCH_STATUS[k.status]}: ${k.findings_total} of ${k.compared_cells.toLocaleString('en')} compared values changed`)];
+  if (k.reason) out.push(el('p', k.reason, 'error'));
+  out.push(el('p', `${k.columns.length} columns, ${k.cutoffs.length} cutoffs, tolerance abs ${k.atol} / rel ${k.rtol}, excluded: ${k.excluded_columns.join(', ') || 'none'}. ${k.seconds} s.`, 'note'));
+  if (k.findings.length) {
+    out.push(researchTable(['changed column', 'timestamp', 'cutoff', 'full data', 'truncated data'],
+      k.findings.map(f => [f.column, f.timestamp, f.cutoff, f.full, f.truncated]), i => {
+        $('research-reproduce').textContent = k.findings[i].reproduce;
+      }), el('p', `Examples per column and cutoff are listed. Select one for its command.`, 'note'));
+  }
+  const command = el('pre', k.findings[0]?.reproduce ?? k.reproduce);
+  command.id = 'research-reproduce';
+  out.push(el('h3', 'Reproduce'), command);
+  const a = run.availability;
+  out.push(el('h3', 'Availability audit (separate check)'), el('p', `${a.status.replace(/_/g, ' ')}. ${a.reason || ''}`, 'note'),
+    el('h3', 'What this does not show'));
+  const list = el('ul', undefined, 'note');
+  list.append(...run.limitations.map(text => el('li', text)));
+  out.push(list);
+  return out;
+}
+function experimentPanel(run) {
+  const e = run.experiment;
+  if (!e) return [el('p', run.check.status === 'no_change_detected' ? 'Not run yet. The next command is shown above.'
+    : 'Blocked: models trained on flagged features give results that cannot be trusted.')];
+  const names = Object.keys(e.results[0].mean), m = e.primary_metric, s = e.splits;
+  const config = r => r.config ? `alpha=${r.config.alpha}, features=${r.config.features.join(' ') || 'all'}, window=${r.config.train_window || 'all'}` : 'training mean';
+  const out = [el('h3', e.verdict),
+    el('p', `${e.task}, ${e.horizon_rows} row(s) ahead, ${e.model}; candidates ${e.candidate_origin}. ${e.seconds} s. Seed: ${e.seed}.`, 'note'),
+    el('p', `Development ${s.development.start} to ${s.development.end} (${s.development.n} rows). Holdout ${s.holdout.start} to ${s.holdout.end} (${s.holdout.n} rows).`, 'note'),
+    researchTable(['name', 'configuration', ...names.map(n => `mean ${n}`), `${m} by fold`],
+      e.results.map(r => [r.name, config(r), ...names.map(n => r.mean[n]), r.folds.map(f => brief(f[m])).join('  ')])),
+    el('h3', e.holdout ? 'Holdout, scored once after the configuration was frozen' : 'Holdout not scored')];
+  if (e.holdout) out.push(researchTable(['name', ...names], [[e.selected, ...names.map(n => e.holdout.selected[n])],
+    ['baseline', ...names.map(n => e.holdout.baseline[n])]]));
+  if (e.rejected_proposals.length) out.push(el('p', `Rejected by the allowlist: ${e.rejected_proposals.map(r => r.reason).join('; ')}`, 'note'));
+  return out;
+}
+function reviewPanel(run) {
+  const r = run.review;
+  if (!r) return [el('p', 'No model was called for this run.')];
+  const out = [el('h3', r.live ? `Recorded model run, ${r.recorded}. Not running now.` : 'SCRIPTED stand-ins, no AI'),
+    el('p', `${r.provider} ${r.model || ''} · $${r.spent_usd} of $${r.budget_usd}. ${r.note || ''}`, 'note'),
+    el('p', 'The agents saw development-period results only. Any holdout score was computed afterwards.', 'note'),
+    researchTable(['step', 'kind', 'state', 'seconds', 'tokens in/out', 'failure'], r.steps.map(s => [s.name, s.kind, s.status,
+      s.seconds ?? '', s.usage ? `${s.usage.input_tokens}/${s.usage.output_tokens}` : '', s.error]),
+      i => { researchAgent = i; drawResearch(); })];
+  const s = r.steps[researchAgent];
+  if (!s) return [...out, el('p', 'Select a step to see its inputs, output and failures.', 'note')];
+  out.push(el('h3', s.name), el('p', `Depends on: ${s.depends_on.join(', ') || 'the check results'}.`, 'note'));
+  const output = s.output || {};
+  if (s.error) out.push(el('p', s.error, 'error'));
+  if (output.observations) out.push(el('p', output.observations));
+  if (output.candidates) out.push(researchTable(['candidate', 'alpha', 'features', 'window', 'why'], output.candidates.map(c =>
+    [c.name, c.alpha, c.features.join(' ') || 'all', c.train_window || 'all', c.rationale])));
+  if (output.conclusion) out.push(el('p', output.conclusion));
+  if (output.claims) out.push(researchTable(['claim', 'reviewer verdict', 'cited values'], output.claims.map(c => [c.claim, c.verdict.replace('_', ' '),
+    c.verified ? `${c.citations} match the record` : 'NOT verified'])),
+    researchTable(['evidence id', 'value'], output.claims.flatMap(c => c.evidence).filter((c, i, all) => all.findIndex(x => x.id === c.id) === i).map(c => [c.id, c.value])));
+  if (output.verdict || output.summary) out.push(el('p', output.verdict || output.summary));
+  return out;
+}
+function exportPanel(run) {
+  const report = el('button', 'Download report.md'), file = el('button', 'Download run.json');
+  report.type = file.type = 'button';
+  report.id = 'research-report';
+  file.id = 'research-json';
+  report.onclick = () => save('report.md', 'text/markdown;charset=utf-8', run.report_markdown);
+  file.onclick = () => save('run.json', 'application/json', JSON.stringify(run, null, 1) + '\n');
+  const bar = el('p');
+  bar.append(report, ' ', file);
+  return [bar, el('p', 'Both contain values from your dataset. Share them only with people who may see it.', 'note'),
+    el('h3', 'Reproduce the check'), el('pre', run.check.reproduce)];
+}
+function drawResearch() {
+  const run = research;
+  $('research-run').hidden = !run;
+  if (!run) return;
+  const title = el('b', `Next: ${run.next.task}`);
+  $('research-next').replaceChildren(title, el('small', run.next.command));
+  $('research-title').textContent = `${run.name} · engine ${run.asof_version} · ${run.created}${run.connect.synthetic ? ' · SYNTHETIC data' : ''}. ${run.connect.note}`;
+  $('research-steps').replaceChildren(...researchStates(run).map(([key, label, state]) => {
+    const button = el('button', label);
+    button.type = 'button';
+    button.id = `step-${key}`;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(key === researchStep));
+    button.append(el('small', state));
+    button.onclick = () => { researchStep = key; drawResearch(); };
+    return button;
+  }));
+  const panels = {connect: connectPanel, check: checkPanel, experiment: experimentPanel, review: reviewPanel, export: exportPanel};
+  $('research-panel').replaceChildren(...panels[researchStep](run));
+}
+function openResearch(text) {
+  $('research-error').textContent = '';
+  try {
+    const run = JSON.parse(text);
+    if (run?.format !== 'asof-research/1') throw Error('This is not a run.json written by research.py.');
+    research = run; researchStep = 'check'; researchAgent = null;
+    drawResearch();
+    log('Research', 'Run file opened', `${run.name}: ${RESEARCH_STATUS[run.check.status]}`);
+  } catch (e) {
+    research = null;
+    drawResearch();
+    $('research-error').textContent = e instanceof SyntaxError ? 'The file is not valid JSON.'
+      : e instanceof TypeError ? 'The run file is incomplete or damaged.' : e.message;
+  }
+}
+async function researchSample(name) {
+  try { openResearch(DEMO ? DEMO.research[name] : await fetchText(`/research/${name}`)); }
+  catch (e) { $('research-error').textContent = e.message; }
+}
+$('research-open').onclick = () => $('research-file').click();
+$('research-file').onchange = async () => {
+  const file = $('research-file').files[0];
+  $('research-file').value = '';
+  if (!file) return;
+  if (file.size > MAX_FILE) { $('research-error').textContent = 'The run file is larger than 10 MB.'; return; }
+  openResearch(await file.text());
+};
+$('research-sample-flawed').onclick = () => researchSample('flawed');
+$('research-sample-reviewed').onclick = () => researchSample('reviewed');
 $('help-button').onclick = () => $('help').showModal();
 $('help-close').onclick = () => $('help').close();
 

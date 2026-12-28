@@ -18,6 +18,8 @@ FILES = {
     '/demo': ('examples/energy_features.csv', 'text/plain'),
     '/clean': ('examples/clean_features.csv', 'text/plain'),
     '/template': ('examples/template.csv', 'text/csv'),
+    '/research/flawed': ('examples/research/sample-flawed-run.json', 'application/json'),
+    '/research/reviewed': ('examples/research/sample-reviewed-run.json', 'application/json'),
 }
 
 

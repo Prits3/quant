@@ -2,6 +2,19 @@
 
 Run on 28 December 2026 on macOS.
 
+## 0.10.0 research workflow (2026-12-28)
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m unittest discover -s tests` (with pandas) | 123 passed |
+| `python3 -m unittest discover -s tests` (no pandas) | 123 run, 1 skipped |
+| `cd tests/browser && BROWSER_CHANNEL=chrome npm test` | 93/93 app, 60/60 static demo |
+| `python3 research.py demo` | three injected defects reported on synthetic stock, crypto and FX; trailing features not reported |
+
+Live agents: `research.py run --live` on synthetic data, `claude-opus-5-6`, proposer and reviewer completed; $0.0417 of a $0.40 cap; all cited values matched the record. The recorded run is [sample-reviewed-run.json](examples/research/sample-reviewed-run.json). An earlier run of the same kind ($0.043) was replaced after a version change. No provider failure was exercised live; failures are tested with scripted agents.
+
+Real integration (a private gold-futures forecaster; adapter not included): its production and research close-price feature functions, 178,920 values at 8 cutoffs on 1,257 stored daily closes, no change detected. Its driver joins and intraday features were not tested.
+
 ## Automated tests (no model calls)
 
 99 Python tests passed (Python 3.15), including the Recorder and its guard rails, a user project with its own `audit.py`, the five runnable examples, log migration and the launcher. `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).

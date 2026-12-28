@@ -1,0 +1,3 @@
+# Optional: only for pandas adapters. The checks and bundled examples need nothing.
+numpy
+pandas

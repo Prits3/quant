@@ -27,7 +27,8 @@ def build():
         report = audit(source, dataset=name)
         samples[name] = {'input': source, 'json': json.dumps(report, indent=2) + '\n',
                          'csv': findings_csv(report), 'memo': build_memo(report, source)}
-    data = {'samples': samples, 'template': read('examples/template.csv')}
+    research = {name: read(f'examples/research/sample-{name}-run.json') for name in ('flawed', 'reviewed')}
+    data = {'samples': samples, 'template': read('examples/template.csv'), 'research': research}
     page = read('index.html')
     if page.count(MARKER) != 1:
         raise RuntimeError('index.html script marker not found')

@@ -1,0 +1,517 @@
+{
+ "format": "asof-research/1",
+ "asof_version": "0.10.0",
+ "created": "2026-12-28T20:25:36+00:00",
+ "name": "flawed",
+ "connect": {
+  "adapter": "examples/research/flawed_adapter.py",
+  "adapter_sha256": "5c4397fcecf84c9cc45f9409f2a762da78fb2b5f3a5014dd8bd5ddbcdec9cf7b",
+  "function": "compute_features",
+  "data": "examples/research/data/synthetic_stock.csv",
+  "data_sha256": "d4c33aa1efd660f4fcdd4105de80a9479113cd7549b3bb502f8bf34f2d960a63",
+  "rows": 600,
+  "first": "2023-01-03T21:00:00+00:00",
+  "last": "2025-04-21T21:00:00+00:00",
+  "task": "regression",
+  "horizon": 1,
+  "config": {},
+  "synthetic": true,
+  "note": "Controlled injected defects: a negative shift, a centred rolling mean and normalisation over the whole dataset. trailing_ratio_10 is correct and should not be reported."
+ },
+ "check": {
+  "status": "potential_dependency",
+  "reason": "",
+  "atol": 1e-09,
+  "rtol": 1e-09,
+  "cutoffs": [
+   "2023-09-12T21:00:00+00:00",
+   "2023-11-30T21:00:00+00:00",
+   "2024-02-19T21:00:00+00:00",
+   "2024-05-09T21:00:00+00:00",
+   "2024-07-29T21:00:00+00:00",
+   "2024-10-17T21:00:00+00:00",
+   "2025-01-06T21:00:00+00:00",
+   "2025-03-27T21:00:00+00:00"
+  ],
+  "columns": [
+   "trailing_ratio_10",
+   "shifted_return",
+   "centred_mean_5",
+   "full_zscore"
+  ],
+  "excluded_columns": [
+   "target"
+  ],
+  "compared_cells": 12212,
+  "findings_total": 3077,
+  "by_column": {
+   "full_zscore": {
+    "changed": 3053,
+    "cutoffs": 8
+   },
+   "centred_mean_5": {
+    "changed": 16,
+    "cutoffs": 8
+   },
+   "shifted_return": {
+    "changed": 8,
+    "cutoffs": 8
+   }
+  },
+  "findings": [
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-09-12T21:00:00+00:00",
+    "key": [],
+    "full": -0.6053016468411844,
+    "truncated": 2.0900401788747187,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -0.09360624046033096,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": 0.2171818870300321,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2023-09-12T21:00:00+00:00",
+    "key": [],
+    "full": 115.02496260000001,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2023-09-11T21:00:00+00:00",
+    "key": [],
+    "full": 114.7083552,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2023-09-12T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2023-09-12T21:00:00+00:00",
+    "key": [],
+    "full": -0.002100920090173558,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-11-30T21:00:00+00:00",
+    "key": [],
+    "full": -0.30697986116771764,
+    "truncated": 2.019935905912223,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -0.48034617324087786,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -0.24960260756899763,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2023-11-30T21:00:00+00:00",
+    "key": [],
+    "full": 123.43492140000001,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2023-11-29T21:00:00+00:00",
+    "key": [],
+    "full": 122.14370260000001,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2023-11-30T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2023-11-30T21:00:00+00:00",
+    "key": [],
+    "full": 0.021755176606537772,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-11-30T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2024-02-19T21:00:00+00:00",
+    "key": [],
+    "full": 1.186200507803719,
+    "truncated": 3.012579813380087,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -0.6532364127417798,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -0.5306496203425568,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-02-19T21:00:00+00:00",
+    "key": [],
+    "full": 156.8835632,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-02-16T21:00:00+00:00",
+    "key": [],
+    "full": 155.9838872,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-02-19T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2024-02-19T21:00:00+00:00",
+    "key": [],
+    "full": -0.0005888342093186438,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-02-19T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2024-05-09T21:00:00+00:00",
+    "key": [],
+    "full": 1.611885291014272,
+    "truncated": 2.0858208844227013,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -0.7847708734651279,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -0.7035427748868205,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-05-09T21:00:00+00:00",
+    "key": [],
+    "full": 166.283817,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-05-08T21:00:00+00:00",
+    "key": [],
+    "full": 166.0250176,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-05-09T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2024-05-09T21:00:00+00:00",
+    "key": [],
+    "full": -0.023838400661922898,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-05-09T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2024-07-29T21:00:00+00:00",
+    "key": [],
+    "full": 0.830298159859041,
+    "truncated": 1.0148277517847468,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -0.9316006491524462,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -0.8548455019852396,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-07-29T21:00:00+00:00",
+    "key": [],
+    "full": 148.960784,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-07-26T21:00:00+00:00",
+    "key": [],
+    "full": 148.1310012,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-07-29T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2024-07-29T21:00:00+00:00",
+    "key": [],
+    "full": 0.009142422602783312,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-07-29T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2024-10-17T21:00:00+00:00",
+    "key": [],
+    "full": 1.3436297926385838,
+    "truncated": 1.3758673904200225,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -1.0602813794455785,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -0.9839471380829667,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-10-17T21:00:00+00:00",
+    "key": [],
+    "full": 161.3928492,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2024-10-16T21:00:00+00:00",
+    "key": [],
+    "full": 162.1802892,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2024-10-17T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2024-10-17T21:00:00+00:00",
+    "key": [],
+    "full": -0.01132993874067637,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2024-10-17T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2025-01-06T21:00:00+00:00",
+    "key": [],
+    "full": 0.7025217591236821,
+    "truncated": 0.6172777884202657,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -1.1702716067557586,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -1.0949340794365556,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2025-01-06T21:00:00+00:00",
+    "key": [],
+    "full": 145.0768184,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2025-01-03T21:00:00+00:00",
+    "key": [],
+    "full": 146.4316968,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2025-01-06T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2025-01-06T21:00:00+00:00",
+    "key": [],
+    "full": -0.035695222238969704,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-01-06T21:00:00+00:00 --column shifted_return"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2025-03-27T21:00:00+00:00",
+    "key": [],
+    "full": -0.8762476693448054,
+    "truncated": -0.8979082115470326,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-03T21:00:00+00:00",
+    "key": [],
+    "full": -1.155504892112676,
+    "truncated": -1.1761971894129013,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "full_zscore",
+    "timestamp": "2023-01-04T21:00:00+00:00",
+    "key": [],
+    "full": -1.0771970512356175,
+    "truncated": -1.09816085867608,
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column full_zscore"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2025-03-27T21:00:00+00:00",
+    "key": [],
+    "full": 108.033984,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "centred_mean_5",
+    "timestamp": "2025-03-26T21:00:00+00:00",
+    "key": [],
+    "full": 108.0584092,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column centred_mean_5"
+   },
+   {
+    "cutoff": "2025-03-27T21:00:00+00:00",
+    "column": "shifted_return",
+    "timestamp": "2025-03-27T21:00:00+00:00",
+    "key": [],
+    "full": -0.002504779103055377,
+    "truncated": "missing",
+    "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2025-03-27T21:00:00+00:00 --column shifted_return"
+   }
+  ],
+  "reproduce": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09",
+  "seconds": 0.032
+ },
+ "availability": {
+  "status": "not_assessed",
+  "reason": "The adapter declares no availability metadata. The future-data test does not need it."
+ },
+ "experiment": null,
+ "review": null,
+ "limitations": [
+  "No change detected means none at the tested cutoffs, not that the code is free of look-ahead.",
+  "A row stamped t is assumed to be completely known at t. If your bars are stamped at their open time, using that bar's close at t is look-ahead this test cannot see.",
+  "A column already in your dataset that was computed with future information looks unchanged under truncation.",
+  "A resampled or calendar-period value labelled at the start of its period changes when a cutoff falls inside the period. That is reported; check whether your decisions really use it before the period ends.",
+  "Only removing later rows is tested: not revised values, survivorship, universe selection, or label leakage inside fit().",
+  "No trading returns, costs or execution are simulated."
+ ],
+ "next": {
+  "task": "Fix the flagged computation, then check again",
+  "command": "python3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09"
+ },
+ "report_markdown": "# AsOf research run: flawed\n\n**Synthetic data.** Any defect here was put in on purpose.\n\nControlled injected defects: a negative shift, a centred rolling mean and normalisation over the whole dataset. trailing_ratio_10 is correct and should not be reported.\n\n- Function: `compute_features` in `examples/research/flawed_adapter.py` (sha256 5c4397fcecf8)\n- Dataset: `examples/research/data/synthetic_stock.csv`, 600 rows, 2023-01-03T21:00:00+00:00 to 2025-04-21T21:00:00+00:00 (sha256 d4c33aa1efd6)\n- Tolerance: absolute 1e-09, relative 1e-09; excluded columns: target\n\n## Future-data dependency\n\n**Potential future-data dependency.**\n12212 values compared at 8 cutoffs in 0.032 s; 3077 changed.\n\n| cutoff | column | timestamp | full data | truncated data |\n|---|---|---|---|---|\n| 2023-09-12T21:00:00+00:00 | full_zscore | 2023-09-12T21:00:00+00:00 | -0.605302 | 2.09004 |\n| 2023-09-12T21:00:00+00:00 | full_zscore | 2023-01-03T21:00:00+00:00 | -1.1555 | -0.0936062 |\n| 2023-09-12T21:00:00+00:00 | full_zscore | 2023-01-04T21:00:00+00:00 | -1.0772 | 0.217182 |\n| 2023-09-12T21:00:00+00:00 | centred_mean_5 | 2023-09-12T21:00:00+00:00 | 115.025 | missing |\n| 2023-09-12T21:00:00+00:00 | centred_mean_5 | 2023-09-11T21:00:00+00:00 | 114.708 | missing |\n| 2023-09-12T21:00:00+00:00 | shifted_return | 2023-09-12T21:00:00+00:00 | -0.00210092 | missing |\n| 2023-11-30T21:00:00+00:00 | full_zscore | 2023-11-30T21:00:00+00:00 | -0.30698 | 2.01994 |\n| 2023-11-30T21:00:00+00:00 | full_zscore | 2023-01-03T21:00:00+00:00 | -1.1555 | -0.480346 |\n| 2023-11-30T21:00:00+00:00 | full_zscore | 2023-01-04T21:00:00+00:00 | -1.0772 | -0.249603 |\n| 2023-11-30T21:00:00+00:00 | centred_mean_5 | 2023-11-30T21:00:00+00:00 | 123.435 | missing |\n| 2023-11-30T21:00:00+00:00 | centred_mean_5 | 2023-11-29T21:00:00+00:00 | 122.144 | missing |\n| 2023-11-30T21:00:00+00:00 | shifted_return | 2023-11-30T21:00:00+00:00 | 0.0217552 | missing |\n| 2024-02-19T21:00:00+00:00 | full_zscore | 2024-02-19T21:00:00+00:00 | 1.1862 | 3.01258 |\n| 2024-02-19T21:00:00+00:00 | full_zscore | 2023-01-03T21:00:00+00:00 | -1.1555 | -0.653236 |\n| 2024-02-19T21:00:00+00:00 | full_zscore | 2023-01-04T21:00:00+00:00 | -1.0772 | -0.53065 |\n| 2024-02-19T21:00:00+00:00 | centred_mean_5 | 2024-02-19T21:00:00+00:00 | 156.884 | missing |\n| 2024-02-19T21:00:00+00:00 | centred_mean_5 | 2024-02-16T21:00:00+00:00 | 155.984 | missing |\n| 2024-02-19T21:00:00+00:00 | shifted_return | 2024-02-19T21:00:00+00:00 | -0.000588834 | missing |\n| 2024-05-09T21:00:00+00:00 | full_zscore | 2024-05-09T21:00:00+00:00 | 1.61189 | 2.08582 |\n| 2024-05-09T21:00:00+00:00 | full_zscore | 2023-01-03T21:00:00+00:00 | -1.1555 | -0.784771 |\n\nExamples only (20 of 3077 changed values). Reproduce one:\n\n```bash\npython3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09 --cutoff 2023-09-12T21:00:00+00:00 --column full_zscore\n```\n\n## Availability audit\n\nnot_assessed. The adapter declares no availability metadata. The future-data test does not need it.\n\n## Experiment\n\nNot run.\n\n## Agent review\n\nNot run. No model was called.\n\n## Not assessed\n\n- No change detected means none at the tested cutoffs, not that the code is free of look-ahead.\n- A row stamped t is assumed to be completely known at t. If your bars are stamped at their open time, using that bar's close at t is look-ahead this test cannot see.\n- A column already in your dataset that was computed with future information looks unchanged under truncation.\n- A resampled or calendar-period value labelled at the start of its period changes when a cutoff falls inside the period. That is reported; check whether your decisions really use it before the period ends.\n- Only removing later rows is tested: not revised values, survivorship, universe selection, or label leakage inside fit().\n- No trading returns, costs or execution are simulated.\n\n## Reproduce\n\n```bash\npython3 research.py check --adapter examples/research/flawed_adapter.py --data examples/research/data/synthetic_stock.csv --atol 1e-09 --rtol 1e-09\n```\n"
+}

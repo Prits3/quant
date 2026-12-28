@@ -14,7 +14,7 @@ if sys.version_info < (3, 10):
     raise ImportError(f'AsOf needs Python 3.10 or newer; this is {sys.version.split()[0]}. '
                       'On macOS the built-in python3 is often older.')
 
-VERSION = '0.9.0'
+VERSION = '0.10.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
 # Optional provenance columns. Absent or empty means unknown; nothing is filled in.
 OPTIONAL = ('pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time', 'max_age_hours')
