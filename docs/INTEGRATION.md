@@ -1,10 +1,10 @@
-# Connecting a pipeline to AsOf
+# Connecting a pipeline to quant
 
-AsOf checks one thing: **had each input your pipeline used actually arrived by the decision's cutoff?** Any instrument, provider, strategy or model type. It needs no broker connection, no trading calendar and no feature store.
+quant checks one thing: **had each input your pipeline used actually arrived by the decision's cutoff?** Any instrument, provider, strategy or model type. It needs no broker connection, no trading calendar and no feature store.
 
 ## Two calls
 
-Python 3.10+ (the `python3` built into macOS is often 3.9 and is refused at import), standard library only. Put the AsOf folder on the path (`PYTHONPATH=/path/to/AsOf`, or `sys.path.append`). There is no pip package yet.
+Python 3.10+ (the `python3` built into macOS is often 3.9 and is refused at import), standard library only. Put the quant folder on the path (`PYTHONPATH=/path/to/quant`, or `sys.path.append`). There is no pip package yet.
 
 ```python
 from asof_recorder import Recorder, summarize
@@ -104,9 +104,9 @@ They use a simulated clock so results repeat. [examples/pipelines/](../examples/
 
 Checked against their documentation on 28 December 2026. If one already covers your need, use it.
 
-- **[Freqtrade lookahead analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/)** reruns backtests and compares indicators and signals to find strategies that use future candles. It finds bugs in strategy code, which AsOf cannot. It works on Freqtrade strategies, and its page does not address when data would have arrived.
+- **[Freqtrade lookahead analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/)** reruns backtests and compares indicators and signals to find strategies that use future candles. It finds bugs in strategy code, which quant cannot. It works on Freqtrade strategies, and its page does not address when data would have arrived.
 - **[Feast point-in-time joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)** build historical feature values as of each row's timestamp, and with `filter_by_created_timestamp=True` exclude rows created later (in supporting stores). If your features already live in Feast, that is the better tool for preventing late joins.
-- **AsOf** adds convenience for pipelines that use neither: two calls record what was actually selected with the arrival time observed, and the audit reports unknown provenance explicitly instead of dropping or passing it. It only checks and reports; it does not build datasets or test strategy code.
+- **quant** adds convenience for pipelines that use neither: two calls record what was actually selected with the arrival time observed, and the audit reports unknown provenance explicitly instead of dropping or passing it. It only checks and reports; it does not build datasets or test strategy code.
 
 No claim of novelty, and no evidence yet that teams want it.
 

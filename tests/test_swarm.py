@@ -287,7 +287,7 @@ class AgentHttpTest(unittest.TestCase):
         manager.runs[run_id].thread.join(10)
         self.assertEqual(json.loads(request('GET', f'/agents/runs/{run_id}')[1])['status'], 'completed')
         self.assertIn('engine_report', request('GET', f'/agents/runs/{run_id}/report.json')[1])
-        self.assertIn('# AsOf audit report', request('GET', f'/agents/runs/{run_id}/report.md')[1])
+        self.assertIn('# quant audit report', request('GET', f'/agents/runs/{run_id}/report.md')[1])
         self.assertEqual(request('GET', '/agents/runs/nope')[0], 404)
 
     def test_live_runs_need_consent_json_and_local_origin(self):

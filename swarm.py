@@ -502,7 +502,7 @@ class Run:
             return text
 
         kind = f"Live model review ({snap['model']})" if snap['live'] else 'SCRIPTED FIXTURE - no AI was used'
-        lines = ['# AsOf audit report', '', f"Dataset: {clean(self.report['dataset'])}", f'Agent review: {kind}',
+        lines = ['# quant audit report', '', f"Dataset: {clean(self.report['dataset'])}", f'Agent review: {kind}',
                  f"Run status: {snap['status']}. Cost: ${snap['spent_usd']:.4f} of ${snap['budget_usd']:.2f}.",
                  '', final['headline'], '', final.get('coverage', ''), '', final['note'], '', '## Findings']
         claims = {c['id']: c for c in final['claims']}

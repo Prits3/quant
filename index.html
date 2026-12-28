@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AsOf — Research Data Audit</title>
+<title>quant — Research without hindsight</title>
 <link rel="icon" href="data:,">
 <style>
 :root{--bg:#0b0c0e;--panel:#111215;--raised:#17191d;--line:#23262c;--edge:#353942;--text:#d8dade;--muted:#868c96;--accent:#7aa2f7;--red:#ff6b6b;--amber:#e5b454;--blue:#7aa2f7;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font:13px/1.45 system-ui,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark}
@@ -196,7 +196,7 @@ td button,button.link{min-height:0}
 <body>
 <div class="app">
 <header class="topbar">
-  <h1 class="logo">AsOf</h1>
+  <h1 class="logo">quant</h1>
   <nav id="nav" aria-label="Sections">
     <button id="nav-workspace" type="button" aria-current="page">Findings</button>
     <button id="nav-agents" class="local-only" type="button">Agents <span id="nav-badge"></span></button>
@@ -386,7 +386,7 @@ td button,button.link{min-height:0}
 
 <dialog id="help" aria-labelledby="help-title">
   <div class="drawer-head"><h2 id="help-title">Help</h2><button id="help-close" type="button" aria-label="Close help">✕</button></div>
-  <h3>What AsOf checks</h3>
+  <h3>What quant checks</h3>
   <p>Whether each feature your model used was available by its decision time. The audit engine is deterministic Python rules. AI is used only if you start the agent review.</p>
   <h3>Example: rows 3 and 2 of the sample</h3>
   <div class="guide">
@@ -415,10 +415,10 @@ td button,button.link{min-height:0}
   <h3 class="local-only">Agent review</h3>
   <p class="local-only">Optional. Agents interpret what the engine found. They cannot change a finding, and agreement between them proves nothing. The coordinator is code, not a model.</p>
   <h3 class="demo-only">Run your own data locally</h3>
-  <div class="demo-only"><p>Get the AsOf source or release ZIP, then from its folder (Python 3.10+, nothing to install):</p><pre>python3 app.py</pre><p>Open http://127.0.0.1:8765. Your files stay on your computer.</p></div>
+  <div class="demo-only"><p>Get the quant source or release ZIP, then from its folder (Python 3.10+, nothing to install):</p><pre>python3 app.py</pre><p>Open http://127.0.0.1:8765. Your files stay on your computer.</p></div>
   <h3>Privacy</h3>
   <p class="local-only">Runs on this computer. The audit makes no external calls; the agent review sends excerpts to the model provider only when you start it. No analytics.</p>
-  <p class="demo-only">Static page with precomputed reports from the AsOf Python engine. No analytics.</p>
+  <p class="demo-only">Static page with precomputed reports from the quant Python engine. No analytics.</p>
   <p class="note">Sample data is synthetic and says nothing about real trading performance.</p>
 </dialog>
 
@@ -510,7 +510,7 @@ async function load(source) {
 }
 async function fetchText(path) {
   let response;
-  try { response = await fetch(path); } catch { throw Error('Cannot reach AsOf. Is app.py still running?'); }
+  try { response = await fetch(path); } catch { throw Error('Cannot reach quant. Is app.py still running?'); }
   if (!response.ok) throw Error('Could not load the file from the local server.');
   return response.text();
 }
@@ -578,7 +578,7 @@ async function audit() {
     try {
       response = await post('/audit', request);
       data = await response.json();
-    } catch { throw Error('No response from AsOf. Check that app.py is still running, then run again.'); }
+    } catch { throw Error('No response from quant. Check that app.py is still running, then run again.'); }
     if (started !== version) { log('Audit engine', 'Result discarded', 'Inputs changed while running'); return; }
     if (!response.ok) {
       showError(data.field, data.error || 'Audit failed.');
@@ -915,7 +915,7 @@ async function refreshProject(follow) {
     if (!response.ok) throw Error(state.error);
   } catch (e) {
     if (poll !== researchPoll) return;
-    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach AsOf. Is app.py still running?' : e.message;
+    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach quant. Is app.py still running?' : e.message;
     if (active(researchJob)) researchTimer = setTimeout(() => refreshProject(follow), 2000);
     return;
   }
@@ -950,7 +950,7 @@ async function startJob(action) {
   } catch (e) {
     researchBusy = false;
     drawExecution();
-    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach AsOf. Is app.py still running?' : e.message;
+    $('research-error').textContent = e.message === 'Failed to fetch' ? 'Cannot reach quant. Is app.py still running?' : e.message;
     return;
   }
   researchBusy = false;

@@ -73,7 +73,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#research-panel tbody tr', {hasText: 'Independent reviewer'}).locator('button').click();
     check(`${label}: reviewer output and verified citations`, (await panel()).includes('match the record') && (await panel()).includes('evidence id'));
     await page.click('#step-export');
-    check(`${label}: report export`, (await download(page, '#research-report')).body.startsWith('# AsOf research run'));
+    check(`${label}: report export`, (await download(page, '#research-report')).body.startsWith('# quant research run'));
     check(`${label}: run export`, JSON.parse((await download(page, '#research-json')).body).format === 'asof-research/1');
     await page.click('#nav-workspace');
     check(`${label}: audit view unaffected`, await page.locator('#evidence tr').count() === 4);

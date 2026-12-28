@@ -1,4 +1,4 @@
-"""AsOf: audit feature availability, not strategy profitability. Python 3.10+."""
+"""quant: audit feature availability, not strategy profitability. Python 3.10+."""
 import argparse
 import csv
 import io
@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 if sys.version_info < (3, 10):
-    raise ImportError(f'AsOf needs Python 3.10 or newer; this is {sys.version.split()[0]}. '
+    raise ImportError(f'quant needs Python 3.10 or newer; this is {sys.version.split()[0]}. '
                       'On macOS the built-in python3 is often older.')
 
 VERSION = '0.10.0'

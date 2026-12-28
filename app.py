@@ -214,7 +214,7 @@ def main():
         server = make_server(args.port, agents, jobs)
     except (OSError, OverflowError) as exc:
         p.error(f'Cannot listen on port {args.port}: {exc}. Try --port with another number.')
-    print(f'AsOf running at http://127.0.0.1:{server.server_address[1]} | Ctrl+C to stop', flush=True)
+    print(f'quant running at http://127.0.0.1:{server.server_address[1]} | Ctrl+C to stop', flush=True)
     state = agents.config()
     print(f"Agent review: {state['provider'] + (' ' + state['model'] if state['model'] else '') if state['available'] else 'off. ' + state['reason']}", flush=True)
     try:

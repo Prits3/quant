@@ -1,4 +1,4 @@
-"""Start, stop and check AsOf as a background program that outlives the terminal (macOS and Linux).
+"""Start, stop and check quant as a background program that outlives the terminal (macOS and Linux).
 
     python3 launch.py start     # serves http://127.0.0.1:8765; does nothing if already running
     python3 launch.py status
@@ -38,7 +38,7 @@ def listening(port):
 
 def start(port):
     if found := running():
-        print(f'AsOf is already running (pid {found[0]}): http://127.0.0.1:{found[1]}')
+        print(f'quant is already running (pid {found[0]}): http://127.0.0.1:{found[1]}')
         return 0
     if listening(port):
         print(f'Port {port} is used by another program. Use --port, or stop that program.')
@@ -54,24 +54,24 @@ def start(port):
         if child.poll() is not None:
             break
         if listening(port):
-            print(f'AsOf started (pid {child.pid}): http://127.0.0.1:{port}\nStop it with: python3 launch.py stop')
+            print(f'quant started (pid {child.pid}): http://127.0.0.1:{port}\nStop it with: python3 launch.py stop')
             return 0
         time.sleep(0.2)
-    print(f'AsOf did not start. See {LOG}')
+    print(f'quant did not start. See {LOG}')
     return 1
 
 
 def stop():
     found = running()
     if not found:
-        print('AsOf is not running.')
+        print('quant is not running.')
     else:
         os.kill(found[0], signal.SIGTERM)
         for _ in range(50):
             if not running():
                 break
             time.sleep(0.1)
-        print(f'AsOf stopped (pid {found[0]}).')
+        print(f'quant stopped (pid {found[0]}).')
     PIDFILE.unlink(missing_ok=True)
     return 0
 

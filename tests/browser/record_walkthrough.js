@@ -9,7 +9,7 @@ const {ROOT, launch} = require('./helpers');
 
 (async () => {
   const base = process.argv[2];
-  if (!base) throw Error('Give the address of a running AsOf app.');
+  if (!base) throw Error('Give the address of a running quant app.');
   const browser = await launch();
   const videos = fs.mkdtempSync(path.join(os.tmpdir(), 'asof-video-'));
   const size = {width: 1280, height: 720};

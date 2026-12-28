@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def _load(name, relative):
-    """Import one AsOf file under a private name, so a project's own audit.py or memo.py cannot collide with it."""
+    """Import one quant file under a private name, so a project's own audit.py or memo.py cannot collide with it."""
     spec = importlib.util.spec_from_file_location(f'_asof_{name}', ROOT / relative)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -113,7 +113,7 @@ class Recorder:
                     if not target.exists():
                         target.write_bytes(gzip.compress(raw, mtime=0))
                 except OSError as exc:
-                    warnings.warn(f'AsOf could not keep a source copy: {exc}', stacklevel=3)
+                    warnings.warn(f'quant could not keep a source copy: {exc}', stacklevel=3)
         return Input(feature, value, available, live, source, event_time, version, max_age_hours)
 
     def decide(self, asset, inputs, *, cutoff=None, decision_id=None):
@@ -136,7 +136,7 @@ class Recorder:
                            'version': i.version, 'event_time': i.event_time,
                            'max_age_hours': i.max_age_hours} for i in inputs])
         except OSError as exc:  # a full disk must not stop a prediction
-            warnings.warn(f'AsOf did not record this decision: {exc}', stacklevel=2)
+            warnings.warn(f'quant did not record this decision: {exc}', stacklevel=2)
         return {i.feature: i.value for i in inputs}
 
     def audit(self, max_age_hours=24, safety_seconds=0):

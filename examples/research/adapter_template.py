@@ -38,6 +38,6 @@ def target(data):
 # def fit(X, y, config):    ...return a model
 # def predict(model, X):    ...return one number per row
 #
-# Optional, only with GENUINE arrival times (never inferred). Rows in AsOf's CSV contract:
+# Optional, only with GENUINE arrival times (never inferred). Rows in quant's CSV contract:
 # def availability(data):
 #     return [{'decision_id': ..., 'asset': ..., 'feature': ..., 'decision_time': ..., 'available_time': ...}]

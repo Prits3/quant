@@ -112,7 +112,7 @@ def build_memo(report, source, prepared=''):
            f'<title>Evidence memo: {escape(report["dataset"] or "audit")}</title><style>{STYLE}</style></head><body>',
            '<h1>Why should you trust this decision?</h1>',
            f'<p class="sub">Evidence memo · <a href="#source">{text_of(report["dataset"] or "unnamed file")}</a> · '
-           f'AsOf {escape(report["version"])}{f" · prepared {escape(prepared)}" if prepared else ""} · '
+           f'quant {escape(report["version"])}{f" · prepared {escape(prepared)}" if prepared else ""} · '
            'written by fixed rules, not AI</p>',
            f'<div class="verdict {STATUS[overall][1]}"><b>{headline}</b><ul>'
            + ''.join(f'<li>{c}</li>' for c in counts) + '</ul></div>',

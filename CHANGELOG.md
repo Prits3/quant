@@ -2,6 +2,7 @@
 
 ## 0.10.0
 
+- The project is now called **quant** (formerly AsOf). File, module and command names are unchanged.
 - `research.py`: future-data dependency test for your own `compute_features(data)`, with cutoffs, tolerances and a reproduction command per finding.
 - Chronological experiments: purged walk-forward folds, a baseline and up to two candidates, a holdout scored once, and a check that the target stays within its declared horizon.
 - Optional proposer and reviewer agents around deterministic execution.

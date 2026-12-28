@@ -344,7 +344,7 @@ STATUS_TEXT = {'potential_dependency': 'Potential future-data dependency',
 
 def markdown(run):
     c, k = run['connect'], run['check']
-    lines = [f"# AsOf research run: {run['name']}", '']
+    lines = [f"# quant research run: {run['name']}", '']
     if c['synthetic']:
         lines += ['**Synthetic data.** Any defect here was put in on purpose.', '']
     lines += [c['note'], ''] if c['note'] else []

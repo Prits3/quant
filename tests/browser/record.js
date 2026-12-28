@@ -51,7 +51,7 @@ const url = pathToFileURL(path.join(ROOT, 'site', 'index.html')).href;
   await page.click('#change'); await page.click('#clean-pick');
   await caption('The clean sample: no listed issue detected. That is not a certification.', null, 7);
   await page.click('#help-button');
-  await caption('Help has the limits, and how to run AsOf on your own CSV.', null, 6);
+  await caption('Help has the limits, and how to run quant on your own CSV.', null, 6);
   const seconds = Math.round((Date.now() - started) / 1000);
   const video = page.video();
   await context.close();

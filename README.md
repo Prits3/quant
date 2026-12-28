@@ -1,8 +1,20 @@
-# AsOf: does your trading feature code use future rows?
+![quant — Research without hindsight. Check inputs, compare models, inspect evidence.](docs/assets/quant-cover.png)
 
-**Catch look-ahead bias in your own Python feature or signal function, then test it with chronological (time-series) validation.** A local research tool for trading ML: point-in-time data checks, future-data dependency tests and a reproducible report. Any instrument, any market.
+Check Python trading pipelines for future-data dependencies, compare models with chronological validation, and inspect evidence-backed AI reviews.
+
+**[Demo](https://prits3.github.io/quant/)** · **[Quick Start](#quick-start)** · **[Integration guide](docs/INTEGRATION.md)**
+
+![The app: a flawed pipeline flagged, then a clean one taken through a chronological experiment, AI review and holdout](docs/walkthrough.gif)
+
+*A real session in the local app on synthetic data. The demo link shows recorded samples and runs nothing.*
+
+## Does your feature code use future rows?
+
+**Catch lookahead bias in your own Python feature or signal function, then compare models with walk-forward (time-series) validation.** A local research tool for trading ML: point-in-time data checks, future-data dependency tests and a reproducible report. Any instrument, any market. Formerly named AsOf; file and command names keep the `asof_` prefix.
 
 ![The Research view: a flawed synthetic pipeline with the changed columns, timestamps, full-data and truncated-data values](docs/research.png)
+
+## Quick start
 
 ```bash
 python3 research.py demo
@@ -11,8 +23,6 @@ python3 research.py demo
 Python 3.10+, nothing to install, no model calls. It runs a clean and a deliberately flawed pipeline on **synthetic** stock, crypto and FX data, catches a negative shift, a centred rolling window and full-dataset normalisation, leaves the trailing window alone, and writes a report with a command that reproduces each finding.
 
 Or do it in the app: `python3 app.py`, open http://127.0.0.1:8765, choose **Research**, pick an example and press **Run check**.
-
-[Recording of the whole journey](docs/walkthrough.gif)
 
 ## Check your own function
 
@@ -51,7 +61,7 @@ A separate audit answers a different question: was each feature version your mod
 
 For quant researchers and data engineers. You give it a CSV of the feature versions a model used; it flags versions that arrived after the decision, unknown or ambiguous timestamps and other points to review, row by row. It uses the Python standard library and plain HTML/CSS/JavaScript: no external services, no AI. An **optional** agent review adds Claude agents that examine the findings.
 
-## Quick start
+## Run the availability audit
 
 ```bash
 python3 app.py
@@ -133,6 +143,7 @@ A dense, single-screen layout: one header line (**Findings · Agents · Reports*
 ## Architecture
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0B1424','primaryTextColor':'#F8F3E7','primaryBorderColor':'#7FB39A','lineColor':'#7FB39A','secondaryColor':'#3E5351','tertiaryColor':'#070E1B','edgeLabelBackground':'#3E5351'}}}%%
 flowchart LR
   CSV[Your CSV] --> Engine[audit.py<br>all checks]
   Engine --> CLI[Command line<br>JSON / CSV]
@@ -213,7 +224,7 @@ No CSV to assemble, standard library only. The [integration guide](docs/INTEGRAT
 python3 integrations/alpaca_live.py --minutes 5
 ```
 
-Records Alpaca's public crypto prices as they arrive (no API key, no orders) and writes two CSV files to `alpaca_run/`: the quotes actually in hand at each decision, and a backtest-style join on one-minute bar stamps, which uses bars before they are complete. Open each in AsOf. The arrival times are observed; the decisions are stand-ins made by the script, so a clean live file is expected and says nothing about a real pipeline.
+Records Alpaca's public crypto prices as they arrive (no API key, no orders) and writes two CSV files to `alpaca_run/`: the quotes actually in hand at each decision, and a backtest-style join on one-minute bar stamps, which uses bars before they are complete. Open each in quant. The arrival times are observed; the decisions are stand-ins made by the script, so a clean live file is expected and says nothing about a real pipeline.
 
 ## What the availability audit cannot establish
 
@@ -223,7 +234,7 @@ The example files are synthetic. Both checks have been run on one real project, 
 
 ## Related work
 
-[Freqtrade's lookahead analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) finds future-candle use in strategy code; [Feast](https://docs.feast.dev/getting-started/concepts/point-in-time-joins) builds point-in-time datasets and can filter on creation time. Both do things AsOf does not. AsOf records what a pipeline actually used and reports whether it had arrived. See the [comparison](docs/INTEGRATION.md#existing-tools).
+[Freqtrade's lookahead analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) finds future-candle use in strategy code; [Feast](https://docs.feast.dev/getting-started/concepts/point-in-time-joins) builds point-in-time datasets and can filter on creation time. Both do things quant does not. quant records what a pipeline actually used and reports whether it had arrived. See the [comparison](docs/INTEGRATION.md#existing-tools).
 
 ## Verify it yourself
 
