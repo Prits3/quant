@@ -2,6 +2,7 @@
 
 ## 0.6.0 — 2026-12-27
 
+- Added 2026-12-28: `integrations/alpaca_live.py` records live public crypto prices with observed arrival times.
 - Evidence memo: a shareable HTML page answering why the historical result should or should not be trusted, with each statement linked to the rows behind it. Toolbar button, `--memo-output` on the command line, and precomputed in the static demo.
 - Fixed: a long filename could push **Export** to where its menu opened off-screen.
 

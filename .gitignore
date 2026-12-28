@@ -19,3 +19,4 @@ node_modules/
 *.zip
 # Local launch drafts and recordings
 launch/
+alpaca_run/

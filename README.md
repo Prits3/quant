@@ -147,6 +147,14 @@ The table shows the first 500 findings. The worst case, 100,000 flagged rows, pr
 
 [integrations/selection_log.py](integrations/selection_log.py) is an **example** helper, not an integration with any system. Record the receive time when each input arrives, then call `record()` when the inputs are assembled, immediately before the model predicts. Times that were not observed stay empty.
 
+## Try it on live data
+
+```bash
+python3 integrations/alpaca_live.py --minutes 5
+```
+
+Records Alpaca's public crypto prices as they arrive (no API key, no orders) and writes two CSV files to `alpaca_run/`: the quotes actually in hand at each decision, and a backtest-style join on one-minute bar stamps, which uses bars before they are complete. Open each in AsOf. The arrival times are observed; the decisions are stand-ins made by the script, so a clean live file is expected and says nothing about a real pipeline.
+
 ## What it cannot establish
 
 It checks the metadata you supply. It cannot show the timestamps are true, see rows missing from your export, detect training leakage, survivorship bias or other look-ahead, estimate profit or certify a backtest.
