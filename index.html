@@ -299,6 +299,8 @@ td button,button.link{min-height:0}
     <h2>Audit report</h2>
     <p id="report-meta" class="note"></p>
     <table id="checks-table"><thead><tr><th scope="col">Check run</th><th scope="col">Findings</th></tr></thead><tbody id="checks-rows"></tbody></table>
+    <h3>Not assessed by this audit</h3>
+    <ul id="not-assessed" class="note"></ul>
     <p class="note">To share this result, use Evidence memo in the toolbar; data files are under Export. A report covers what these checks can see; Help lists the limits.</p>
   </div>
   <div id="final" class="card" hidden>
@@ -614,6 +616,7 @@ function drawReports() {
   if (!current) return;
   const r = result.report;
   $('report-meta').textContent = `${r.dataset} · engine ${r.version} · ${plural(r.rows, 'row')} · ${plural(flat.length, 'finding')} · freshness ${r.settings.max_age_hours} h · buffer ${r.settings.safety_seconds} s`;
+  $('not-assessed').replaceChildren(...(r.not_assessed || []).map(text => el('li', text)));
   $('checks-rows').replaceChildren(...r.checks_run.map(c => {
     const tr = el('tr');
     tr.append(el('td', c.label), el('td', c.active ? c.findings.toLocaleString('en') : 'off (buffer is 0)', 'num'));
@@ -701,7 +704,9 @@ function render(used) {
   const violations = r.category_rows.timing_violation;
   $('outcome').className = `summary dim ${r.outcome}${violations ? ' violation' : ''}`;
   $('outcome-title').textContent = {issues_detected: 'Issues detected', insufficient_metadata: 'Insufficient metadata to assess', no_listed_issue: 'No listed issue detected'}[r.outcome];
-  $('run-meta').textContent = `max_age=${r.settings.max_age_hours}h buffer=${r.settings.safety_seconds}s`;
+  const scope = [['pipeline', r.provenance?.pipelines], ['run', r.provenance?.runs], ['stage', r.provenance?.stages]]
+    .filter(([, v]) => v?.length).map(([k, v]) => `${k}=${v.length === 1 ? v[0] : v.length + ' values'}`);
+  $('run-meta').textContent = [...scope, `max_age=${r.settings.max_age_hours}h`, `buffer=${r.settings.safety_seconds}s`].join(' ');
   $('metrics').replaceChildren(...[
     ['rows', r.rows], ['late', violations, 'timing_violation'],
     ['unverifiable', r.category_rows.unassessable, 'unassessable'],
@@ -725,7 +730,7 @@ function render(used) {
 function drawTable() {
   const query = $('search').value.trim().toLowerCase(), type = $('type').value;
   const matches = flat.filter(({f, issue}) => (!type || issue.code === type) &&
-    (!query || [f.asset, f.feature, f.decision_id].some(v => v.toLowerCase().includes(query))));
+    (!query || [f.asset, f.feature, f.decision_id, ...Object.values(f.provenance || {})].some(v => v.toLowerCase().includes(query))));
   const shown = matches.slice(0, LIMIT);
   if (!shown.includes(selected)) selected = null;
   $('evidence').replaceChildren(...shown.map(item => {
@@ -778,6 +783,7 @@ function drawDetail() {
     ['available', utc(f.available_time, f.available_time_utc), 'time'],
     ['lag', lag(f.difference_seconds), 'time'],
     ['id', f.decision_id || '(empty)'], ['asset', f.asset || '(empty)'], ['feature', f.feature || '(empty)'],
+    ...Object.entries(f.provenance || {}).map(([k, v]) => [k.replace('_id', ''), v || '(unknown)']),
     ['all', f.issues.map(i => i.code).join(', '), 'time']
   ].flatMap(([term, value, cls]) => [el('dt', term), el('dd', value, cls)]));
 }
