@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-12-28
+
+- `asof_recorder.Recorder`: `receive()` and `decide()` record arrival times, content versions and cutoffs; `audit()` writes the report, findings and memo.
+- `--summary` and `summarize()`: readable findings grouped by feature, with an example row and what to check.
+- Optional `max_age_hours` per row. Command line and Python accept 1,000,000 rows / 200 MB.
+- Runnable synthetic examples and `tools/measure.py`.
+
 ## 0.8.0 — 2026-12-28
 
 - Optional columns `pipeline_id`, `run_id`, `stage`, `source`, `version`, `event_time`: shown in the evidence, searchable, exported, and kept apart in duplicate and cutoff checks.

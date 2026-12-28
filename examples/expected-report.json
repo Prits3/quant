@@ -1,5 +1,5 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "dataset": "energy_features.csv",
   "outcome": "issues_detected",
   "rows": 8,
@@ -51,6 +51,11 @@
         "column": true,
         "rows_with_value": 8,
         "rows_unknown": 0
+      },
+      "max_age_hours": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
       }
     },
     "pipelines": [],

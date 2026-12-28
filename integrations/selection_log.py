@@ -26,9 +26,10 @@ from datetime import datetime
 from pathlib import Path
 
 COLUMNS = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time',
-           'pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time')
+           'pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time', 'max_age_hours')
 STAGES = ('training', 'validation', 'inference', 'backtest')
 LEGACY_COLUMNS = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time', 'version')  # 0.7.0
+OLDER_LAYOUTS = (COLUMNS[:-1], LEGACY_COLUMNS)  # 0.8.0 and 0.7.0 logs stay usable for the fields they have
 
 
 def _stamp(value, name):
@@ -47,7 +48,7 @@ class SelectionLog:
 
     def record(self, *, decision_id, asset, decision_time, features, pipeline_id='', run_id='', stage=''):
         """features: (name, available_time or None, version) tuples, or dicts with the keys
-        feature, available_time, version, source, event_time (only feature is required)."""
+        feature, available_time, version, source, event_time, max_age_hours (only feature is required)."""
         if decision_time is None:
             raise ValueError('decision_time is required.')
         if stage and stage not in STAGES:
@@ -58,13 +59,14 @@ class SelectionLog:
             if not isinstance(item, dict):
                 name, available, version = item
                 item = {'feature': name, 'available_time': available, 'version': version}
-            unknown = set(item) - {'feature', 'available_time', 'version', 'source', 'event_time'}
+            unknown = set(item) - {'feature', 'available_time', 'version', 'source', 'event_time', 'max_age_hours'}
             if unknown:
                 raise ValueError('Unknown feature keys: ' + ', '.join(sorted(unknown)))
             rows.append((decision_id, asset, item['feature'], decided,
                          _stamp(item.get('available_time'), 'available_time'), pipeline_id, run_id, stage,
                          item.get('source', ''), item.get('version', ''),
-                         _stamp(item.get('event_time'), 'event_time')))
+                         _stamp(item.get('event_time'), 'event_time'),
+                         '' if item.get('max_age_hours') is None else item['max_age_hours']))
         path, columns = self._target(rows)
         with path.open('a', encoding='utf-8', newline='') as handle:
             writer = csv.writer(handle)
@@ -75,7 +77,7 @@ class SelectionLog:
 
     def _target(self, rows):
         """The file to append to and its column order. Never changes an existing file's layout."""
-        uses_new = any(value for row in rows for name, value in zip(COLUMNS, row) if name not in LEGACY_COLUMNS)
+        used = {name for row in rows for name, value in zip(COLUMNS, row) if value != ''}
         path, number = self.path, 1
         while True:
             header = None
@@ -85,8 +87,8 @@ class SelectionLog:
             if header is None or header == COLUMNS:
                 columns = COLUMNS
                 break
-            if header == LEGACY_COLUMNS and not uses_new:
-                columns = LEGACY_COLUMNS
+            if header in OLDER_LAYOUTS and used <= set(header):
+                columns = header
                 break
             number += 1
             path = self.path.with_name(f'{self.path.stem}.v{number}{self.path.suffix}')

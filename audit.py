@@ -10,10 +10,10 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.8.0'
+VERSION = '0.9.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
 # Optional provenance columns. Absent or empty means unknown; nothing is filled in.
-OPTIONAL = ('pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time')
+OPTIONAL = ('pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time', 'max_age_hours')
 STAGES = ('training', 'validation', 'inference', 'backtest')
 # What availability timestamps alone can never establish, whatever the outcome says.
 NOT_ASSESSED = ('Train, validation and test separation',
@@ -24,6 +24,9 @@ NOT_ASSESSED = ('Train, validation and test separation',
                 'Whether the supplied timestamps are true, or inputs missing from the file')
 MAX_ROWS = 100000
 MAX_CSV_BYTES = 10 * 1024 * 1024
+# The command line and the Recorder audit your own files, so they accept much more than a browser upload.
+LOCAL_MAX_ROWS = 1_000_000
+LOCAL_MAX_BYTES = 200 * 1024 * 1024
 TIMESTAMP = re.compile(r'(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.(\d+))?)?)'
                        r'([Zz]|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)', re.ASCII)
 # code: (category, label, why it matters, what to verify, what remains unknown). Fixed text, not generated.
@@ -145,7 +148,7 @@ def records(text):
                          'Check for unbalanced quotes. No rows were audited.') from exc
 
 
-def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
+def audit(text, max_age_hours=24, safety_seconds=0, dataset='', max_rows=MAX_ROWS, max_bytes=MAX_CSV_BYTES):
     """Audit selected feature rows, one row per decision/asset/feature.
 
     `text` is CSV with the REQUIRED columns and, optionally, the OPTIONAL ones.
@@ -160,8 +163,8 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
     """
     max_age_hours = number(max_age_hours, 'age', 'Freshness threshold (maximum age)', False)
     safety_seconds = number(safety_seconds, 'buffer', 'Availability buffer (safety margin)', True)
-    if len(text) > MAX_CSV_BYTES or len(text.encode('utf-8', 'replace')) > MAX_CSV_BYTES:
-        raise ValueError(f'CSV is larger than {MAX_CSV_BYTES // (1024 * 1024)} MB.')
+    if len(text) > max_bytes or len(text.encode('utf-8', 'replace')) > max_bytes:
+        raise ValueError(f'CSV is larger than {max_bytes // (1024 * 1024)} MB.')
     rows = records(text.removeprefix('\ufeff'))
     _, headers = next(rows, (0, []))
     if len(set(headers)) != len(headers):
@@ -176,8 +179,8 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
     filled, distinct, odd_stage_rows = Counter(), {k: set() for k in ('pipeline_id', 'run_id', 'stage')}, 0
     for rowno, values in rows:
         total += 1
-        if total > MAX_ROWS:
-            raise ValueError(f'Limit is {MAX_ROWS:,} rows per audit.')
+        if total > max_rows:
+            raise ValueError(f'Limit is {max_rows:,} rows per audit.')
         row = dict(zip(headers, values))
         issues = []
 
@@ -200,6 +203,14 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
         for key, value in zip(('decision_id', 'asset', 'feature'), identity):
             if not value:
                 flag('MISSING_IDENTITY', f'{key} is empty.')
+        limit, own = max_age_hours, row.get('max_age_hours', '').strip()
+        if own.lower() == 'none':
+            limit = None  # this feature has no freshness rule
+        elif own:
+            try:
+                limit = number(own, 'age', 'max_age_hours', False)
+            except SettingError:
+                flag('INVALID_ROW', 'max_age_hours must be a positive number or "none"; the global threshold was used.')
         decision = available = None
         try:
             decision = timestamp(row.get('decision_time'))
@@ -221,9 +232,9 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
                 when = f'{duration(difference)} before' if difference else 'at the same instant as the'
                 flag('SAFETY_MARGIN', f'Available {when} decision; the buffer requires '
                                       f'at least {duration(safety_seconds)} before.')
-            if -difference > max_age_hours * 3600:
+            if limit is not None and -difference > limit * 3600:
                 flag('STALE_DATA', f'Available {duration(difference)} before decision; '
-                                   f'the freshness threshold is {max_age_hours:g} hours.')
+                                   f'the freshness threshold is {limit:g} hours.')
         if all(identity):
             key = scope + identity
             if key in seen:
@@ -289,7 +300,7 @@ def findings_csv(report):
     """All findings, one line per issue. Numbers we computed stay numeric."""
     out = io.StringIO()
     writer = csv.writer(out, quoting=csv.QUOTE_ALL)
-    extra = [k for k in OPTIONAL if report['provenance']['fields'][k]['column']]
+    extra = [k for k in OPTIONAL if k != 'max_age_hours' and report['provenance']['fields'][k]['column']]
     writer.writerow(CSV_COLUMNS + tuple(extra))
     settings = report['settings']
     for f in report['findings']:
@@ -298,9 +309,37 @@ def findings_csv(report):
             writer.writerow([spreadsheet_safe(report['dataset']), f['row'],
                              *(spreadsheet_safe(f[k]) for k in REQUIRED), difference,
                              issue['code'], issue['category'], spreadsheet_safe(issue['detail']),
-                             report['reference'][issue['code']]['verify'], settings['max_age_hours'], settings['safety_seconds'],
+                             report['reference'][issue['code']]['verify'],
+                             spreadsheet_safe(f.get('provenance', {}).get('max_age_hours') or settings['max_age_hours']),
+                             settings['safety_seconds'],
                              *(spreadsheet_safe(f['provenance'][k]) for k in extra)])
     return out.getvalue()
+
+
+def summarize(report, limit=10):
+    """Readable, actionable text: what is wrong per feature, one example to open, and what to check."""
+    outcome = {'no_listed_issue': 'No listed issue', 'insufficient_metadata': 'Cannot be assessed',
+               'issues_detected': 'Issues detected'}[report['outcome']]
+    lines = [f"{outcome}: {report['flagged_rows']:,} of {report['rows']:,} rows need review "
+             f"({report['dataset'] or 'input'})."]
+    groups = {}
+    for finding in report['findings']:
+        for issue in finding['issues']:
+            groups.setdefault((issue['category'], issue['code'], finding['feature']), []).append(finding)
+    ordered = sorted(groups.items(), key=lambda g: (CATEGORIES.index(g[0][0]), -len(g[1]), g[0]))
+    for (_, code, feature), found in ordered[:limit]:
+        late = [f['difference_seconds'] for f in found if (f['difference_seconds'] or 0) > 0]
+        worst = f', worst {duration(max(late))} late' if code == 'FUTURE_DATA' else ''
+        first = found[0]
+        about = report['reference'][code]
+        lines += ['', f"{code}  {feature or '(no feature)'}: {len(found):,} row{'' if len(found) == 1 else 's'}{worst}",
+                  f"  e.g. CSV row {first['row']}, {first['asset']}, decision {first['decision_id']}",
+                  f"  decided {first['decision_time'] or '(empty)'} / available {first['available_time'] or '(not recorded)'}",
+                  f"  check: {about['verify']}"]
+    if len(ordered) > limit:
+        lines.append(f'\n... and {len(ordered) - limit} more groups in the full report.')
+    lines += ['', 'This checks arrival times only, not training, profitability or other leakage.']
+    return '\n'.join(lines)
 
 
 def main(argv=None):
@@ -311,6 +350,7 @@ def main(argv=None):
     p.add_argument('--safety-seconds', default=0, help='required lead before decision (default: 0)')
     p.add_argument('--output', type=Path, help='write the JSON report here instead of stdout')
     p.add_argument('--csv-output', type=Path, help='also write the findings as CSV')
+    p.add_argument('--summary', action='store_true', help='print readable findings instead of JSON')
     p.add_argument('--memo-output', type=Path, help='also write a shareable evidence memo (HTML)')
     args = p.parse_args(argv)
     try:
@@ -318,11 +358,12 @@ def main(argv=None):
             if target and target.exists() and target.samefile(args.csv):
                 raise ValueError('An output path points at the input file; refusing to overwrite it.')
         with args.csv.open('rb') as handle:
-            raw = handle.read(MAX_CSV_BYTES + 4)
-        if len(raw) > MAX_CSV_BYTES + 3:
-            raise ValueError(f'CSV is larger than {MAX_CSV_BYTES // (1024 * 1024)} MB.')
+            raw = handle.read(LOCAL_MAX_BYTES + 4)
+        if len(raw) > LOCAL_MAX_BYTES + 3:
+            raise ValueError(f'CSV is larger than {LOCAL_MAX_BYTES // (1024 * 1024)} MB.')
         source = raw.decode('utf-8-sig')
-        report = audit(source, args.max_age_hours, args.safety_seconds, args.csv.name)
+        report = audit(source, args.max_age_hours, args.safety_seconds, args.csv.name,
+                       LOCAL_MAX_ROWS, LOCAL_MAX_BYTES)
         result = json.dumps(report, indent=2)
         if args.csv_output:
             args.csv_output.write_text(findings_csv(report), encoding='utf-8', newline='')
@@ -331,7 +372,9 @@ def main(argv=None):
             args.memo_output.write_text(build_memo(report, source), encoding='utf-8', newline='')
         if args.output:
             args.output.write_text(result + '\n', encoding='utf-8')
-        else:
+        if args.summary:
+            print(summarize(report))
+        elif not args.output:
             sys.stdout.write(result + '\n')
     except (ValueError, OSError) as exc:
         p.error(str(exc))

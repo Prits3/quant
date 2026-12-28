@@ -115,7 +115,7 @@ Timestamps are ISO 8601 with `Z` or an offset (`2026-10-25T02:30:00+02:00`), up 
 
 Optional columns `pipeline_id`, `run_id`, `stage` (training, validation, inference, backtest), `source`, `version` and `event_time` are defined in the [integration guide](docs/INTEGRATION.md). Missing ones stay unknown. For training rows, `decision_time` is the historical cutoff being simulated. A clean result does **not** verify train/test separation, label availability, preprocessing fit, survivorship bias or other leakage; each report lists these under `not_assessed`.
 
-Limits: 10 MB, 100,000 rows, 131,072 characters per field.
+Limits: 10 MB and 100,000 rows in the browser; 1,000,000 rows and 200 MB on the command line and in Python; 131,072 characters per field. An optional `max_age_hours` column sets freshness per row.
 
 ## Findings
 
@@ -147,9 +147,18 @@ The CSV lists every finding, regardless of screen filters; uploaded text that a 
 
 The table shows the first 500 findings. The worst case, 100,000 flagged rows, produces a JSON report of about 53 MB and needs several hundred MB of memory. This is a research-desk tool, not a pipeline for very large datasets; audit large histories in parts, noting that duplicate and cutoff checks only compare rows within one file.
 
-## Logging from your pipeline
+## Connect your pipeline
 
-[integrations/selection_log.py](integrations/selection_log.py) is a single standard-library file any Python program can use. Record the receive time when each input arrives, then call `record()` when the inputs are assembled, immediately before the model predicts. See the [integration guide](docs/INTEGRATION.md), which also covers the Python `audit()` function and the synthetic [pipeline examples](examples/pipelines/) for crypto, equity training, FX backtests and energy forecasts.
+```python
+from asof_recorder import Recorder, summarize
+
+rec = Recorder('asof_log', pipeline_id='signal')
+price = rec.receive('mid_price', fetch_price())   # where the data arrives
+x = rec.decide('ANY-ASSET', [price])              # immediately before predicting
+print(summarize(rec.audit()))
+```
+
+No CSV to assemble, standard library only. The [integration guide](docs/INTEGRATION.md) covers training and backtests, what needs an adapter and what is unsupported. Runnable [synthetic examples](examples/recorder/): equity (training and inference), crypto, FX backtest, energy forecast.
 
 ## Try it on live data
 
@@ -167,7 +176,7 @@ The example files are synthetic. One real integration exists, a separate gold-fu
 
 ## Related work
 
-Temporal correctness is a known problem. [Feast](https://github.com/feast-dev/feast) builds point-in-time datasets; [Freqtrade's lookahead analysis](https://www.freqtrade.io/en/latest/lookahead-analysis/) reruns backtests to detect certain leaks. AsOf only audits a log you already have.
+[Freqtrade's lookahead analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) finds future-candle use in strategy code; [Feast](https://docs.feast.dev/getting-started/concepts/point-in-time-joins) builds point-in-time datasets and can filter on creation time. Both do things AsOf does not. AsOf records what a pipeline actually used and reports whether it had arrived. See the [comparison](docs/INTEGRATION.md#existing-tools).
 
 ## Verify it yourself
 

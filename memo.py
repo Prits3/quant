@@ -161,7 +161,8 @@ def build_memo(report, source, prepared=''):
             'system. The audit cannot confirm this. <a href="#source">[source]</a></li>',
             '<li>The file lists every input the model used. A missing row cannot be detected. '
             '<a href="#source">[source]</a></li>',
-            f'<li>An input more than {settings["max_age_hours"]:g} hours old is worth checking, and '
+            f'<li>An input more than {settings["max_age_hours"]:g} hours old is worth checking'
+            + (' (unless its row sets another limit)' if 'max_age_hours' in headers else '') + ', and '
             + (f'inputs must arrive at least {buffer:g} seconds before the decision.' if buffer else
                'arriving at the decision instant counts as in time.') + ' <a href="#source">[settings]</a></li>',
             '</ul><h2>Missing information</h2><ul>']

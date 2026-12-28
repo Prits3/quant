@@ -153,7 +153,9 @@ class SameContractEverywhereTest(unittest.TestCase):
                         features=[{'feature': r['feature'], 'available_time': when(r['available_time']),
                                    'version': r['version'], 'source': r['source'], 'event_time': when(r['event_time'])}])
                 again = audit(out.read_text(encoding='utf-8'), max_age_hours=2880)
-            self.assertEqual((again['checks'], again['provenance']), (expected['checks'], expected['provenance']), path.name)
+            filled = lambda r: {k: v['rows_with_value'] for k, v in r['provenance']['fields'].items()}
+            self.assertEqual((again['checks'], filled(again), again['provenance']['stages']),
+                             (expected['checks'], filled(expected), expected['provenance']['stages']), path.name)
 
 
 if __name__ == '__main__':

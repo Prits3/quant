@@ -1,14 +1,18 @@
-# Verification of 0.8.0
+# Verification of 0.9.0
 
 Run on 28 December 2026 on macOS.
 
 ## Automated tests (no model calls)
 
-90 Python tests passed (Python 3.15), including log migration from 0.7.0, the four examples through CLI and helper, and the background launcher. `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).
+99 Python tests passed (Python 3.15), including the Recorder and its guard rails, a user project with its own `audit.py`, the five runnable examples, log migration and the launcher. `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).
 
 ## Browser checks (scripted agents)
 
 Installed Google Chrome, headless: `cd tests/browser && BROWSER_CHANNEL=chrome npm test`. Local app: 89 passed, including upload, validation errors, sample, rerun, outdated results after a setting changes, every export, the memo, finding selection, agent start, failure, retry and cancel, the four pipeline examples with their provenance fields, and a 375 px width. Static demo: 36 passed.
+
+## Controlled measurement (synthetic)
+
+`python3 tools/measure.py` on an Apple M5: 300,000 rows with 18,189 injected late or unknown cases (others clean, including arrival exactly at the cutoff and mixed UTC offsets): 0 false findings, 0 missed, 3 s for audit and reports. 99,000 rows: 0.9 s. Recording adds about 0.3 ms per decision with three small inputs. The faults are injected by the same project, so this shows the engine does what it defines; it says nothing about real pipelines. In real use, a freshness threshold that does not suit a feed will raise STALE_DATA rows that are not problems.
 
 ## One real pipeline
 
@@ -16,7 +20,7 @@ The gold-prediction project's selection log (hourly scheduled forecasts from 28 
 
 ## Agent review with a real provider
 
-One run on 0.8.0 through the app's screen, on the synthetic 8-row sample (`claude-opus-5-6`): three specialists, the independent reviewer and the coordinator completed, $0.2333 of a $1.00 cap. It produced 15 claims citing 46 cells; a separate script found every cell equal to the file, and the reviewer marked all 15 supported. Markdown and JSON reports were exported. No failure, retry, cancellation or disagreement occurred, so those remain covered only by stand-ins. **One run is not an evaluation of agent accuracy**, and the reviewer is the same model as the specialists. The browser checks above use scripted stand-ins, which are labelled as such on screen.
+One run on 0.8.0 (agent code unchanged since) through the app's screen, on the synthetic 8-row sample (`claude-opus-5-6`): three specialists, the independent reviewer and the coordinator completed, $0.2333 of a $1.00 cap. It produced 15 claims citing 46 cells; a separate script found every cell equal to the file, and the reviewer marked all 15 supported. Markdown and JSON reports were exported. No failure, retry, cancellation or disagreement occurred, so those remain covered only by stand-ins. **One run is not an evaluation of agent accuracy**, and the reviewer is the same model as the specialists. The browser checks above use scripted stand-ins, which are labelled as such on screen.
 
 ## Not verified
 
