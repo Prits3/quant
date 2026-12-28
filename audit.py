@@ -10,8 +10,18 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 REQUIRED = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time')
+# Optional provenance columns. Absent or empty means unknown; nothing is filled in.
+OPTIONAL = ('pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time')
+STAGES = ('training', 'validation', 'inference', 'backtest')
+# What availability timestamps alone can never establish, whatever the outcome says.
+NOT_ASSESSED = ('Train, validation and test separation',
+                'Labels being available before the model was fitted',
+                'Preprocessing fitted only on training data',
+                'Survivorship bias',
+                'Other forms of leakage or look-ahead',
+                'Whether the supplied timestamps are true, or inputs missing from the file')
 MAX_ROWS = 100000
 MAX_CSV_BYTES = 10 * 1024 * 1024
 TIMESTAMP = re.compile(r'(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.(\d+))?)?)'
@@ -138,6 +148,12 @@ def records(text):
 def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
     """Audit selected feature rows, one row per decision/asset/feature.
 
+    `text` is CSV with the REQUIRED columns and, optionally, the OPTIONAL ones.
+    When pipeline_id, run_id or stage are present, rows are only compared with
+    rows of the same pipeline, run and stage. For training or backtest rows,
+    decision_time is the historical cutoff being simulated, not when the job ran.
+    Returns a report dict; raises ValueError for input that cannot be audited.
+
     available_time must mean earliest actual availability in YOUR system for
     THIS version. Forecast target/event times may be in the future: allowed.
     Missing provenance is unknown, never a pass. No automatic data repair.
@@ -156,6 +172,8 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
     findings, counts, category_rows = [], Counter(), Counter()
     seen, decision_times = {}, {}
     total = 0
+    present = [k for k in OPTIONAL if k in headers]
+    filled, distinct, odd_stage_rows = Counter(), {k: set() for k in ('pipeline_id', 'run_id', 'stage')}, 0
     for rowno, values in rows:
         total += 1
         if total > MAX_ROWS:
@@ -170,6 +188,15 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
         if len(values) != len(headers):
             flag('INVALID_ROW', f'Row has {len(values)} fields; the header has {len(headers)}.')
         identity = tuple(row.get(k, '').strip() for k in ('decision_id', 'asset', 'feature'))
+        scope = tuple(row.get(k, '').strip() for k in ('pipeline_id', 'run_id', 'stage'))
+        for key in present:
+            value = row.get(key, '').strip()
+            if value:
+                filled[key] += 1
+                if key in distinct:
+                    distinct[key].add(value)
+        if row.get('stage', '').strip() and row['stage'].strip().lower() not in STAGES:
+            odd_stage_rows += 1
         for key, value in zip(('decision_id', 'asset', 'feature'), identity):
             if not value:
                 flag('MISSING_IDENTITY', f'{key} is empty.')
@@ -198,13 +225,14 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
                 flag('STALE_DATA', f'Available {duration(difference)} before decision; '
                                    f'the freshness threshold is {max_age_hours:g} hours.')
         if all(identity):
-            if identity in seen:
-                flag('DUPLICATE_SELECTION', f'Same decision/asset/feature as CSV row {seen[identity]}.')
+            key = scope + identity
+            if key in seen:
+                flag('DUPLICATE_SELECTION', f'Same decision/asset/feature as CSV row {seen[key]}.')
             else:
-                seen[identity] = rowno
+                seen[key] = rowno
         dk = identity[:2]
         if all(dk) and decision is not None:
-            first_time, first_row = decision_times.setdefault(dk, (decision, rowno))
+            first_time, first_row = decision_times.setdefault(scope + dk, (decision, rowno))
             if first_time != decision:
                 flag('INCONSISTENT_DECISION_TIME',
                      f'Decision time differs from CSV row {first_row} for the same decision and asset.')
@@ -213,7 +241,8 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
             findings.append({'row': rowno, **{k: row.get(k, '') for k in REQUIRED},
                              'decision_time_utc': decision and decision.isoformat(),
                              'available_time_utc': available and available.isoformat(),
-                             'difference_seconds': difference, 'issues': issues})
+                             'difference_seconds': difference, 'issues': issues,
+                             **({'provenance': {k: row.get(k, '') for k in present}} if present else {})})
     if not total:
         raise ValueError('CSV has no data rows.')
     if category_rows['timing_violation'] or category_rows['other_review']:
@@ -228,6 +257,13 @@ def audit(text, max_age_hours=24, safety_seconds=0, dataset=''):
             'category_rows': {c: category_rows[c] for c in CATEGORIES},
             'checks': dict(sorted(counts.items())),
             'settings': {'max_age_hours': max_age_hours, 'safety_seconds': safety_seconds},
+            'provenance': {
+                'fields': {k: {'column': k in present, 'rows_with_value': filled[k],
+                               'rows_unknown': total - filled[k]} for k in OPTIONAL},
+                **{name: sorted(distinct[k])[:20] for name, k in
+                   (('pipelines', 'pipeline_id'), ('runs', 'run_id'), ('stages', 'stage'))},
+                'unrecognized_stage_rows': odd_stage_rows},
+            'not_assessed': list(NOT_ASSESSED),
             'checks_run': [{'code': code, 'label': check[1], 'findings': counts[code],
                             'active': code != 'SAFETY_MARGIN' or safety_seconds > 0}
                            for code, check in CHECKS.items()],
@@ -253,7 +289,8 @@ def findings_csv(report):
     """All findings, one line per issue. Numbers we computed stay numeric."""
     out = io.StringIO()
     writer = csv.writer(out, quoting=csv.QUOTE_ALL)
-    writer.writerow(CSV_COLUMNS)
+    extra = [k for k in OPTIONAL if report['provenance']['fields'][k]['column']]
+    writer.writerow(CSV_COLUMNS + tuple(extra))
     settings = report['settings']
     for f in report['findings']:
         difference = '' if f['difference_seconds'] is None else f['difference_seconds']
@@ -261,7 +298,8 @@ def findings_csv(report):
             writer.writerow([spreadsheet_safe(report['dataset']), f['row'],
                              *(spreadsheet_safe(f[k]) for k in REQUIRED), difference,
                              issue['code'], issue['category'], spreadsheet_safe(issue['detail']),
-                             report['reference'][issue['code']]['verify'], settings['max_age_hours'], settings['safety_seconds']])
+                             report['reference'][issue['code']]['verify'], settings['max_age_hours'], settings['safety_seconds'],
+                             *(spreadsheet_safe(f['provenance'][k]) for k in extra)])
     return out.getvalue()
 
 

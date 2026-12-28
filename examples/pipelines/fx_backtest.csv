@@ -1,0 +1,4 @@
+decision_id,asset,feature,decision_time,available_time,pipeline_id,run_id,stage,source,version,event_time
+b1,EURUSD,rate_fix,2026-01-15T16:05:00+00:00,2026-01-15T16:00:40+00:00,synthetic-fx,bt-17,backtest,synthetic-rates,fix-1,2026-01-15T16:00:00Z
+b2,EURUSD,rate_fix,2026-01-16T16:00:00+00:00,2026-01-16T16:00:40+00:00,synthetic-fx,bt-17,backtest,synthetic-rates,fix-2,2026-01-16T16:00:00Z
+b3,USDJPY,rate_fix,2026-01-16T16:05:00+00:00,,synthetic-fx,bt-17,backtest,synthetic-rates,fix-3,2026-01-16T16:00:00Z

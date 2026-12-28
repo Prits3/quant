@@ -1,0 +1,4 @@
+decision_id,asset,feature,decision_time,available_time,pipeline_id,run_id,stage,source,version,event_time
+a1,DE_POWER,wind_forecast,2026-04-12T10:00:00+02:00,2026-04-12T08:30:00+02:00,synthetic-power,da-0412,inference,synthetic-weather,run-06,2026-04-13T12:00:00+02:00
+a2,DE_POWER,wind_forecast,2026-04-12T11:00:00+02:00,2026-04-12T11:40:00+02:00,synthetic-power,da-0412,inference,synthetic-weather,run-09,2026-04-13T13:00:00+02:00
+a3,DE_POWER,load_forecast,2026-04-12T10:00:00+02:00,,synthetic-power,da-0412,inference,synthetic-weather,run-06,2026-04-13T12:00:00+02:00

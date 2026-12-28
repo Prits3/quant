@@ -1,6 +1,6 @@
 # AsOf: could your model actually know that?
 
-A local tool that checks whether research inputs were available when a model made its decision.
+**Check whether the inputs used by your trading or research pipeline were available at the relevant decision time.** A local tool for any market or asset; connect a pipeline with the [integration guide](docs/INTEGRATION.md).
 
 ![The sample demo: the findings table with the evidence for row 3 open](docs/desktop.png)
 
@@ -111,6 +111,8 @@ Timestamps are ISO 8601 with `Z` or an offset (`2026-10-25T02:30:00+02:00`), up 
 
 **Never derive `available_time`** from event or forecast target time, quote time, a later download, file modification time or an assumed delay. Leave it empty if unknown.
 
+Optional columns `pipeline_id`, `run_id`, `stage` (training, validation, inference, backtest), `source`, `version` and `event_time` are defined in the [integration guide](docs/INTEGRATION.md). Missing ones stay unknown. For training rows, `decision_time` is the historical cutoff being simulated. A clean result does **not** verify train/test separation, label availability, preprocessing fit, survivorship bias or other leakage; each report lists these under `not_assessed`.
+
 Limits: 10 MB, 100,000 rows, 131,072 characters per field.
 
 ## Findings
@@ -143,9 +145,9 @@ The CSV lists every finding, regardless of screen filters; uploaded text that a 
 
 The table shows the first 500 findings. The worst case, 100,000 flagged rows, produces a JSON report of about 53 MB and needs several hundred MB of memory. This is a research-desk tool, not a pipeline for very large datasets; audit large histories in parts, noting that duplicate and cutoff checks only compare rows within one file.
 
-## Logging future runs
+## Logging from your pipeline
 
-[integrations/selection_log.py](integrations/selection_log.py) is an **example** helper, not an integration with any system. Record the receive time when each input arrives, then call `record()` when the inputs are assembled, immediately before the model predicts. Times that were not observed stay empty.
+[integrations/selection_log.py](integrations/selection_log.py) is a single standard-library file any Python program can use. Record the receive time when each input arrives, then call `record()` when the inputs are assembled, immediately before the model predicts. See the [integration guide](docs/INTEGRATION.md), which also covers the Python `audit()` function and the synthetic [pipeline examples](examples/pipelines/) for crypto, equity training, FX backtests and energy forecasts.
 
 ## Try it on live data
 
@@ -159,7 +161,7 @@ Records Alpaca's public crypto prices as they arrive (no API key, no orders) and
 
 It checks the metadata you supply. It cannot show the timestamps are true, see rows missing from your export, detect training leakage, survivorship bias or other look-ahead, estimate profit or certify a backtest.
 
-**Everything here has been tested on synthetic data only.** Demand has not been validated.
+The example files are synthetic. One real integration exists, a separate gold-futures forecasting project; no other market or pipeline has been validated with real records. Demand has not been validated.
 
 ## Related work
 

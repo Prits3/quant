@@ -1,0 +1,4 @@
+decision_id,asset,feature,decision_time,available_time,pipeline_id,run_id,stage,source,version,event_time
+d1,BTC-USD,mid_price,2026-03-07T12:00:00Z,2026-03-07T11:59:59.400Z,synthetic-crypto,live-001,inference,synthetic-exchange,t1,2026-03-07T11:59:59Z
+d2,BTC-USD,mid_price,2026-03-07T12:01:00Z,2026-03-07T12:01:00.250Z,synthetic-crypto,live-001,inference,synthetic-exchange,t2,2026-03-07T12:00:59Z
+d3,ETH-USD,funding_rate,2026-03-07T12:00:00Z,,synthetic-crypto,live-001,inference,synthetic-exchange,t3,2026-03-07T08:00:00Z

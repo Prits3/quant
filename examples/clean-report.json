@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "dataset": "clean_features.csv",
   "outcome": "no_listed_issue",
   "rows": 4,
@@ -15,6 +15,52 @@
     "max_age_hours": 24.0,
     "safety_seconds": 0.0
   },
+  "provenance": {
+    "fields": {
+      "pipeline_id": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 4
+      },
+      "run_id": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 4
+      },
+      "stage": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 4
+      },
+      "source": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 4
+      },
+      "version": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 4
+      },
+      "event_time": {
+        "column": true,
+        "rows_with_value": 4,
+        "rows_unknown": 0
+      }
+    },
+    "pipelines": [],
+    "runs": [],
+    "stages": [],
+    "unrecognized_stage_rows": 0
+  },
+  "not_assessed": [
+    "Train, validation and test separation",
+    "Labels being available before the model was fitted",
+    "Preprocessing fitted only on training data",
+    "Survivorship bias",
+    "Other forms of leakage or look-ahead",
+    "Whether the supplied timestamps are true, or inputs missing from the file"
+  ],
   "checks_run": [
     {
       "code": "FUTURE_DATA",

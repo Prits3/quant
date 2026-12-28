@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-28
+
+- Optional columns `pipeline_id`, `run_id`, `stage`, `source`, `version`, `event_time`: shown in the evidence, searchable, exported, and kept apart in duplicate and cutoff checks.
+- Every report lists what a timing audit cannot assess (`not_assessed`).
+- Logging helper writes the full contract and refuses to append to a file with other columns. **Its column set changed**: start a new log file.
+- Integration guide and synthetic pipeline examples for four markets.
+
 ## 0.7.0 — 2026-12-28
 
 - Denser desk-style screen: one header line, check codes, signed lag, compact UTC timestamps, one-line counts.

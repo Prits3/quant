@@ -1,0 +1,4 @@
+decision_id,asset,feature,decision_time,available_time,pipeline_id,run_id,stage,source,version,event_time
+2024-02-01|ACME,ACME,eps_surprise,2024-02-01T14:30:00-05:00,2024-02-01T07:05:00-05:00,synthetic-equity,train-2026-04,training,synthetic-fundamentals,first-print,2023-12-31T00:00:00Z
+2024-05-02|ACME,ACME,eps_surprise,2024-05-02T14:30:00-04:00,2024-05-09T07:00:00-04:00,synthetic-equity,train-2026-04,training,synthetic-fundamentals,restated,2024-03-31T00:00:00Z
+2024-08-01|ACME,ACME,eps_surprise,2024-08-01T14:30:00-04:00,,synthetic-equity,train-2026-04,training,synthetic-fundamentals,vendor-backfill,2024-06-30T00:00:00Z

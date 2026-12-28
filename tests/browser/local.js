@@ -224,6 +224,31 @@ function startServer(...extra) {
   await page.click('#drawer-close');
   await page.click('#nav-agents');
   check('mobile: agent view fits', await visible('#board') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // ---- generic pipeline exports: optional provenance on screen and in exports (synthetic fixtures) ----
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.click('#nav-workspace');
+  for (const name of ['crypto_inference', 'equity_training', 'fx_backtest', 'energy_forecast']) {
+    if (!(await visible('#upload'))) await page.click('#change');
+    await page.locator('#file').setInputFiles({name: name + '.csv', mimeType: 'text/csv', buffer: Buffer.from(read('examples/pipelines/' + name + '.csv'))});
+    await page.waitForFunction(n => document.querySelector('#filename').textContent === n, name + '.csv'); await idle();
+    await setting('#age', '2880'); await run();
+    const meta = await text('#run-meta');
+    check(name + ': pipeline, run and stage are shown', ['pipeline=synthetic', 'run=', 'stage='].every(x => meta.includes(x)), meta);
+    check(name + ': one late and one unknown row', await page.locator('#evidence tr').count() === 2);
+  }
+  await page.locator('#evidence tr').first().click();
+  const list = await text('#detail-list');
+  check('evidence shows pipeline, run, stage, source, version and event time', ['pipeline', 'run', 'stage', 'source', 'version', 'event_time', 'da-0412'].every(x => list.includes(x)), list);
+  await page.click('#drawer-close');
+  await page.fill('#search', 'da-0412');
+  check('search covers run identifiers', await page.locator('#evidence tr').count() === 2);
+  await page.fill('#search', '');
+  const full = JSON.parse((await download('#download-json')).body);
+  check('JSON export states provenance and what was not assessed', full.provenance.runs[0] === 'da-0412' && full.not_assessed.length >= 5);
+  check('CSV export carries the optional columns', (await download('#download-csv')).body.split('\r\n')[0].includes('"pipeline_id","run_id","stage"'));
+  await page.click('#nav-reports');
+  check('report lists what this audit did not assess', (await text('#not-assessed')).includes('Preprocessing fitted only on training data'));
+  await page.click('#nav-workspace');
   check('no console errors or warnings (excluding expected 400s)', consoleErrors.filter(e => !/status of 400/.test(e)).length === 0, consoleErrors.join(' | '));
   check('no external requests', external.length === 0, external.join());
   await browser.close();

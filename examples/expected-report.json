@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "dataset": "energy_features.csv",
   "outcome": "issues_detected",
   "rows": 8,
@@ -20,6 +20,52 @@
     "max_age_hours": 24.0,
     "safety_seconds": 0.0
   },
+  "provenance": {
+    "fields": {
+      "pipeline_id": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
+      },
+      "run_id": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
+      },
+      "stage": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
+      },
+      "source": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
+      },
+      "version": {
+        "column": false,
+        "rows_with_value": 0,
+        "rows_unknown": 8
+      },
+      "event_time": {
+        "column": true,
+        "rows_with_value": 8,
+        "rows_unknown": 0
+      }
+    },
+    "pipelines": [],
+    "runs": [],
+    "stages": [],
+    "unrecognized_stage_rows": 0
+  },
+  "not_assessed": [
+    "Train, validation and test separation",
+    "Labels being available before the model was fitted",
+    "Preprocessing fitted only on training data",
+    "Survivorship bias",
+    "Other forms of leakage or look-ahead",
+    "Whether the supplied timestamps are true, or inputs missing from the file"
+  ],
   "checks_run": [
     {
       "code": "FUTURE_DATA",
@@ -131,7 +177,10 @@
           "category": "timing_violation",
           "detail": "Available 2 hours after decision."
         }
-      ]
+      ],
+      "provenance": {
+        "event_time": "2026-01-02T09:00:00Z"
+      }
     },
     {
       "row": 5,
@@ -149,7 +198,10 @@
           "category": "unassessable",
           "detail": "Cannot verify when this feature version became available."
         }
-      ]
+      ],
+      "provenance": {
+        "event_time": "2026-01-02T16:00:00Z"
+      }
     },
     {
       "row": 6,
@@ -167,7 +219,10 @@
           "category": "other_review",
           "detail": "Available 74 hours before decision; the freshness threshold is 24 hours."
         }
-      ]
+      ],
+      "provenance": {
+        "event_time": "2026-01-02T16:00:00Z"
+      }
     },
     {
       "row": 8,
@@ -185,7 +240,10 @@
           "category": "other_review",
           "detail": "Same decision/asset/feature as CSV row 7."
         }
-      ]
+      ],
+      "provenance": {
+        "event_time": "2026-01-02T16:00:00Z"
+      }
     }
   ]
 }

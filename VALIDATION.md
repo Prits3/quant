@@ -1,26 +1,27 @@
-# Verification of 0.7.0
+# Verification of 0.8.0
 
-Run on 27 December 2026 on macOS. All audit data was synthetic.
+Run on 28 December 2026 on macOS.
 
 ## Automated tests (no model calls)
 
-76 tests passed (Python 3.15), including memo tests for linked statements, escaping of uploaded text and bounded size on large files. Agent cases: deliberate leakage, clean data, missing metadata, fabricated citations, overclaiming, disagreement, provider failure and retry, cancellation, a silent model, budget refusal, tool limits, parallel specialists, reviewer ordering, consent and origin checks.
+84 Python tests passed (Python 3.15). `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).
 
 ## Browser checks (scripted agents)
 
-Google Chrome 159, headless. Local app: 76 passed, including upload, sample, rerun, every export, finding selection, the drawer, agent start, failure, retry and cancel, the sample fitting at 1440×900, and a 375 px width. Static demo: 36 passed. The sample memo prints as one page of summary plus one page of rows (Chrome, A4).
+Installed Google Chrome, headless: `cd tests/browser && BROWSER_CHANNEL=chrome npm test`. Local app: 89 passed, including upload, validation errors, sample, rerun, outdated results after a setting changes, every export, the memo, finding selection, agent start, failure, retry and cancel, the four pipeline examples with their provenance fields, and a 375 px width. Static demo: 36 passed.
 
-Screenshots inspected by eye: initial screen, completed sample with evidence open, running and completed live agent review, reports, narrow layout.
+## One real pipeline
 
-## Live agent run (claude-opus-5-6)
+The gold-prediction project's selection log (hourly scheduled forecasts from 28 December 2026) was audited from the command line. Its arrival times were observed by that project when data arrived. A result of "no listed issue" covers only those rows and only timing.
 
-One run of the 8-row sample through the 0.5.0 screen (not repeated for 0.7.0): all five agents completed in about 30 s, $0.246. It predates the last change, which clears the consent tick on a new dataset. Earlier runs of the same agent code (0.4.0): 200 rows with 80 flagged, $0.45; a cancelled run stopped in 0.1 s. These are a few runs on synthetic data: **they are not an evaluation of agent accuracy**, and the reviewer is the same model as the specialists.
+## Agent review with a real provider
+
+Not run for 0.8.0. The last real run was on 0.5.0: the 8-row synthetic sample, all five agents completed in about 30 s, $0.246 (`claude-opus-5-6`). **These few runs are not an evaluation of agent accuracy.** Everything in the browser checks above uses scripted stand-ins, which are labelled as such on screen.
 
 ## Not verified
 
-- Whether readers find the memo useful or clear; no one outside the build has read it.
-- A live provider failure or a live disagreement (both are covered only with stand-ins).
-- Whether agent claims help a researcher find real problems.
+- Any market or pipeline other than the one above with real records. The pipeline examples are synthetic.
+- Training-pipeline properties beyond feature availability (see the README).
 - CI and Pages workflows have never run; nothing is pushed or deployed.
 - Safari, Firefox, real phones, screen readers, Windows, Linux, spreadsheet software.
-- Real data. No pipeline inspected recorded observed availability times.
+- Whether readers find the memo useful.

@@ -102,7 +102,8 @@ def build_memo(report, source, prepared=''):
 
     decisions = {}
     for n, row in rows.items():
-        decisions.setdefault((row.get('decision_id', ''), row.get('asset', '')), []).append(n)
+        scope = ' / '.join(v for v in (row.get(k, '').strip() for k in ('pipeline_id', 'run_id', 'stage')) if v)
+        decisions.setdefault((row.get('decision_id', ''), row.get('asset', ''), scope), []).append(n)
     listed = sorted(decisions.items(), key=lambda kv: (rank.get(worst(kv[1]), 3), min(kv[1])))
 
     out = ['<!doctype html>', '<html lang="en"><head><meta charset="utf-8">',
@@ -117,10 +118,11 @@ def build_memo(report, source, prepared=''):
            + ''.join(f'<li>{c}</li>' for c in counts) + '</ul></div>',
            '<h2>The decisions</h2><table><tr><th>Decision</th><th>Asset</th><th>Decided at</th>'
            '<th>Inputs</th><th>Status</th></tr>']
-    for (decision, asset), numbers in listed[:DECISION_LIMIT]:
+    for (decision, asset, scope), numbers in listed[:DECISION_LIMIT]:
         times = sorted({rows[n].get('decision_time', '') for n in numbers})
         label, cls = STATUS[worst(numbers)]
-        out.append(f'<tr><td>{text_of(decision)}</td><td>{text_of(asset)}</td>'
+        named = text_of(decision) + (f'<br><span class="sub">{escape(scope)}</span>' if scope else '')
+        out.append(f'<tr><td>{named}</td><td>{text_of(asset)}</td>'
                    f'<td class="mono">{"<br>".join(text_of(t) for t in times[:3])}</td>'
                    f'<td>{len(numbers):,} {refs(numbers, 6)}</td><td class="{cls}-text"><b>{label}</b></td></tr>')
     out.append('</table>')
@@ -168,7 +170,9 @@ def build_memo(report, source, prepared=''):
     out += ['<li>What was decided and why. The file records identifiers and times, not the reasoning, valuation '
             'or position. <a href="#source">[source]</a></li>',
             '<li>Whether the timestamps are authentic, and whether the result has other weaknesses such as '
-            'training leakage or survivorship bias. <a href="#source">[source]</a></li></ul>']
+            'training leakage or survivorship bias. <a href="#source">[source]</a></li>',
+            '<li>Not checked: train/validation/test separation, whether labels were available before fitting, '
+            'and whether preprocessing was fitted only on training data. <a href="#source">[source]</a></li></ul>']
 
     digest = hashlib.sha256(source.encode('utf-8', 'replace')).hexdigest()
     out += ['<h2 id="source">Source</h2>',

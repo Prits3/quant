@@ -1,1 +1,1 @@
-"dataset","source_row","decision_id","asset","feature","decision_time","available_time","difference_seconds","finding_code","category","explanation","review_action","max_age_hours","safety_seconds"
+"dataset","source_row","decision_id","asset","feature","decision_time","available_time","difference_seconds","finding_code","category","explanation","review_action","max_age_hours","safety_seconds","event_time"
