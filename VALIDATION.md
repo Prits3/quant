@@ -4,7 +4,7 @@ Run on 28 December 2026 on macOS.
 
 ## Automated tests (no model calls)
 
-84 Python tests passed (Python 3.15). `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).
+90 Python tests passed (Python 3.15), including log migration from 0.7.0, the four examples through CLI and helper, and the background launcher. `python3 -m unittest discover -s tests` (with the optional packages in `requirements-agents.txt` installed for the agent tests).
 
 ## Browser checks (scripted agents)
 
@@ -16,7 +16,7 @@ The gold-prediction project's selection log (hourly scheduled forecasts from 28 
 
 ## Agent review with a real provider
 
-Not run for 0.8.0. The last real run was on 0.5.0: the 8-row synthetic sample, all five agents completed in about 30 s, $0.246 (`claude-opus-5-6`). **These few runs are not an evaluation of agent accuracy.** Everything in the browser checks above uses scripted stand-ins, which are labelled as such on screen.
+One run on 0.8.0 through the app's screen, on the synthetic 8-row sample (`claude-opus-5-6`): three specialists, the independent reviewer and the coordinator completed, $0.2333 of a $1.00 cap. It produced 15 claims citing 46 cells; a separate script found every cell equal to the file, and the reviewer marked all 15 supported. Markdown and JSON reports were exported. No failure, retry, cancellation or disagreement occurred, so those remain covered only by stand-ins. **One run is not an evaluation of agent accuracy**, and the reviewer is the same model as the specialists. The browser checks above use scripted stand-ins, which are labelled as such on screen.
 
 ## Not verified
 

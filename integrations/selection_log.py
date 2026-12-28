@@ -15,14 +15,20 @@ available_time must be observed when the data arrived. Do not pass a provider's 
 or quote time (that is event_time), and do not estimate it. Pass None when it was not
 recorded. For training rows, decision_time is the historical cutoff being simulated.
 See docs/INTEGRATION.md.
+
+Upgrading from 0.7.0: a log in the old six-column layout keeps working while you use only the old
+fields. Using a new field, or pointing at a file with other columns, writes to NAME.v2.csv (then v3 ...)
+next to it, with a warning. The existing file is never rewritten. record() returns the path it wrote.
 """
 import csv
+import warnings
 from datetime import datetime
 from pathlib import Path
 
 COLUMNS = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time',
            'pipeline_id', 'run_id', 'stage', 'source', 'version', 'event_time')
 STAGES = ('training', 'validation', 'inference', 'backtest')
+LEGACY_COLUMNS = ('decision_id', 'asset', 'feature', 'decision_time', 'available_time', 'version')  # 0.7.0
 
 
 def _stamp(value, name):
@@ -59,12 +65,33 @@ class SelectionLog:
                          _stamp(item.get('available_time'), 'available_time'), pipeline_id, run_id, stage,
                          item.get('source', ''), item.get('version', ''),
                          _stamp(item.get('event_time'), 'event_time')))
-        if self.path.exists() and self.path.stat().st_size:
-            with self.path.open(encoding='utf-8', newline='') as handle:
-                if tuple(next(csv.reader(handle), ())) != COLUMNS:
-                    raise ValueError(f'{self.path.name} has different columns; start a new log file.')
-        with self.path.open('a', encoding='utf-8', newline='') as handle:
+        path, columns = self._target(rows)
+        with path.open('a', encoding='utf-8', newline='') as handle:
             writer = csv.writer(handle)
             if handle.tell() == 0:
-                writer.writerow(COLUMNS)
-            writer.writerows(rows)
+                writer.writerow(columns)
+            writer.writerows([row[COLUMNS.index(c)] for c in columns] for row in rows)
+        return path
+
+    def _target(self, rows):
+        """The file to append to and its column order. Never changes an existing file's layout."""
+        uses_new = any(value for row in rows for name, value in zip(COLUMNS, row) if name not in LEGACY_COLUMNS)
+        path, number = self.path, 1
+        while True:
+            header = None
+            if path.exists() and path.stat().st_size:
+                with path.open(encoding='utf-8-sig', newline='') as handle:
+                    header = tuple(next(csv.reader(handle), ()))
+            if header is None or header == COLUMNS:
+                columns = COLUMNS
+                break
+            if header == LEGACY_COLUMNS and not uses_new:
+                columns = LEGACY_COLUMNS
+                break
+            number += 1
+            path = self.path.with_name(f'{self.path.stem}.v{number}{self.path.suffix}')
+        if path != self.path:
+            warnings.warn(f'{self.path.name} has a different column layout, so these rows go to {path.name}. '
+                          f'{self.path.name} is unchanged. Point your audit at {path.name} for new records.',
+                          stacklevel=3)
+        return path, columns

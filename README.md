@@ -14,6 +14,8 @@ python3 app.py
 
 Open http://127.0.0.1:8765 (`--port` changes it). Your data stays on your computer.
 
+To keep it running after the terminal closes (macOS and Linux): `python3 launch.py start`, `python3 launch.py status`, `python3 launch.py stop`. Starting twice does not create a second copy. It does not restart after a reboot.
+
 To look without installing anything, open [`site/index.html`](site/index.html) from a download of this repository. It is an **interactive sample demo** with precomputed results; it does not audit uploads.
 
 ## Agent review (optional)

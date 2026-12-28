@@ -56,6 +56,8 @@ SelectionLog('selection_log.csv').record(
                'source': 'my-exchange', 'version': 'tick-1', 'event_time': price.exchange_time}])
 ```
 
+**Upgrading from 0.7.0.** A log with the old six columns keeps working while you pass only the old fields. The first time you pass `pipeline_id`, `run_id`, `stage`, `source` or `event_time`, rows go to `selection_log.v2.csv` instead, with a warning; the old file is not rewritten. `record()` returns the path it wrote, so point your audit at that.
+
 It is single-writer. Add a lock if several processes append to one file.
 
 ## Running the audit
