@@ -33,6 +33,7 @@ from my_project.features import make_features      # your existing function
 
 ATOL, RTOL = 1e-9, 1e-9
 TARGET_COLUMNS = ['target']
+ROW_STAMP = 'close'   # or 'open' if rows are stamped when the bar starts. Check your data vendor.
 
 def load_data(path):
     return pd.read_csv(path, parse_dates=['timestamp'], index_col='timestamp')
@@ -52,6 +53,19 @@ The function runs on the full dataset, then again on the data cut off at several
 **Know what a clean result means.** It means no change was seen at the tested cutoffs. It does not show the code is free of look-ahead: revised data and survivorship are invisible to it. Bars stamped at their open time are tested only if your adapter says so (`ROW_STAMP = 'open'`), and columns precomputed from future data only raise heuristic warnings, which can miss them.
 
 The idea is not new: [Freqtrade's lookahead-analysis](https://www.freqtrade.io/en/stable/lookahead-analysis/) compares backtests on sliced data for Freqtrade strategies. What this adds is running it on a plain function, without moving your code into a framework.
+
+### Two leaks that cutting off later rows cannot see
+
+| Leak | What quant does | What it still misses |
+|---|---|---|
+| Bars stamped at their **open** time but used as if complete | With `ROW_STAMP = 'open'`, alters the values not yet known in that row. A feature that moves is reported and blocks experiments | It cannot tell from the data: an undeclared or wrong `ROW_STAMP` is not detected |
+| A dataset column **already computed** from later rows | Warns about columns that copy or track later rows, or correlate unusually strongly with your target | Weak or transformed leaks; honest columns can be flagged |
+
+With `'open'`, a decision for a row is taken to happen at its timestamp, and only `open` is known then unless you list more in `KNOWN_AT_STAMP`.
+
+### If an agent review fails
+
+The failed step is shown with its reason, the check and experiment results are kept, and you can request the review again. A rejected key, unknown model, cut-off reply and timeout were [tried against the live API](VALIDATION.md). Rate limits and server errors are tested only with scripted agents.
 
 ## The second check: did the data arrive in time?
 
