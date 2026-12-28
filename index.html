@@ -783,7 +783,7 @@ function drawDetail() {
     ['available', utc(f.available_time, f.available_time_utc), 'time'],
     ['lag', lag(f.difference_seconds), 'time'],
     ['id', f.decision_id || '(empty)'], ['asset', f.asset || '(empty)'], ['feature', f.feature || '(empty)'],
-    ...Object.entries(f.provenance || {}).map(([k, v]) => [k.replace('_id', ''), v || '(unknown)']),
+    ...Object.entries(f.provenance || {}).filter(([k, v]) => v || k !== 'max_age_hours').map(([k, v]) => [k.replace('_id', ''), v || '(unknown)']),
     ['all', f.issues.map(i => i.code).join(', '), 'time']
   ].flatMap(([term, value, cls]) => [el('dt', term), el('dd', value, cls)]));
 }
